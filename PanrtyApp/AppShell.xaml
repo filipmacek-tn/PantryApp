@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Shell
+    x:Class="PanrtyApp.AppShell"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:local="clr-namespace:PanrtyApp"
+    Shell.FlyoutBehavior="Disabled">
+    
+    <TabBar>
+        <ShellContent
+            Title="Home"
+            Icon="home.png"
+            ContentTemplate="{DataTemplate local:MainPage}"
+            Route="MainPage" />
+        <ShellContent
+            Title="Ingredients"
+            Icon="pantry.png"
+            ContentTemplate="{DataTemplate local:IngredientsPage}"
+            Route="IngredientsPage" />
+        <ShellContent
+            Title="Shopping"
+            Icon="list.png"
+            ContentTemplate="{DataTemplate local:ShoppingPage}"
+            Route="ShoppingPage" />
+        <ShellContent
+            Title="Recipes"
+            Icon="recipes.png"
+            ContentTemplate="{DataTemplate local:RecipesPage}"
+            Route="RecipesPage" />
+    </TabBar>
+
+</Shell>

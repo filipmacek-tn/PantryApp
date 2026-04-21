@@ -1,0 +1,19 @@
+<toolkit:Popup xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+               xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+               xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+               xmlns:vm="clr-namespace:PanrtyApp.ViewModels"
+               x:Class="PanrtyApp.AddIngredientPopup"
+               x:Name="ThisPopup"> <toolkit:Popup.BindingContext>
+        <vm:AddIngredientPopupViewModel />
+    </toolkit:Popup.BindingContext>
+
+    <VerticalStackLayout Spacing="10" Padding="20" BackgroundColor="White">
+        <Entry Text="{Binding Name}" Placeholder="Nazwa" />
+        <Entry Text="{Binding Quantity}" Placeholder="Ilość" Keyboard="Numeric" />
+
+        <Button Text="Zapisz" 
+                Command="{Binding SaveCommand}"/> 
+        <Button Text="Anuluj" 
+                Command="{Binding CancelCommand}"/>
+    </VerticalStackLayout>
+</toolkit:Popup>
