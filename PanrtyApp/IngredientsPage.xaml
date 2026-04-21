@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:PanrtyApp.ViewModels"
              x:Class="PanrtyApp.IngredientsPage"
              Title="IngredientsPage">
     <VerticalStackLayout Padding="20" Spacing="15">
@@ -11,5 +12,28 @@
             VerticalOptions="Center" 
             HorizontalOptions="Center" />
         <Button Text="Doadaj nowy produkt" Command="{Binding OpenAddPopupCommand}"/>
+        <CollectionView ItemsSource="{Binding MyIngredients}" VerticalOptions="FillAndExpand">
+            <CollectionView.ItemsLayout>
+                <LinearItemsLayout Orientation="Vertical" ItemSpacing="10"/>
+            </CollectionView.ItemsLayout>
+            <CollectionView.ItemTemplate>
+                <DataTemplate>
+                    <Frame BorderColor="AntiqueWhite" BackgroundColor="AntiqueWhite" CornerRadius="10" Padding="5" Margin="10" HeightRequest="100">
+                        <HorizontalStackLayout Spacing="10" HeightRequest="20">
+                            <Image Source="fridge.png"/>
+                                <VerticalStackLayout>
+                                    <HorizontalStackLayout>
+                                        <Label Text="{Binding Name}" FontSize="18" VerticalOptions="Center" VerticalTextAlignment="Start"/>
+                                        <Label Text="{Binding Quantity}" FontSize="18" VerticalOptions="Center"/>
+                                        <Label Text="{Binding Unit}" FontSize="18" VerticalOptions="Center"/>
+                                    </HorizontalStackLayout>
+                                    <Label Text="{Binding SelectedLocation}" FontSize="18" VerticalOptions="Center"/>
+                            </VerticalStackLayout>
+                            <Button HorizontalOptions="End" ImageSource="cross.png" Command="{Binding Source={RelativeSource AncestorType={x:Type vm:IngredientsPageViewModel}}, Path=DeleteIngredientCommand}" CommandParameter="{Binding .}" BackgroundColor="CornflowerBlue" HeightRequest="20" WidthRequest="20"/>
+                        </HorizontalStackLayout>
+                    </Frame>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
     </VerticalStackLayout>
 </ContentPage>

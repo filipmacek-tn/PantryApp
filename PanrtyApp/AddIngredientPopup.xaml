@@ -7,10 +7,10 @@
         <vm:AddIngredientPopupViewModel />
     </toolkit:Popup.BindingContext>
 
-    <VerticalStackLayout Spacing="10" Padding="20" BackgroundColor="White">
+    <VerticalStackLayout Spacing="10" Padding="20" BackgroundColor="White" WidthRequest="250">
         <Entry Text="{Binding Name}" Placeholder="Nazwa" />
         <Entry Text="{Binding Quantity}" Placeholder="Ilość" Keyboard="Numeric" />
-
+        <Picker ItemsSource="{Binding AllStorageLocations}" SelectedItem="{Binding Selectedlocation}" Title="Storage Place" />
         <Button Text="Zapisz" 
                 Command="{Binding SaveCommand}"/> 
         <Button Text="Anuluj" 

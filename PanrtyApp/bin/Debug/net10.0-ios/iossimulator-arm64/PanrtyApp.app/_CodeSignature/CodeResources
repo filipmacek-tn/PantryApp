@@ -28,6 +28,10 @@
 		<data>
 		IjRyaXfaFKpNnb4j01ZSvWXcV60=
 		</data>
+		<key>MauiInfo.plist</key>
+		<data>
+		iEtuUGCV6JM3gxS/pO33swhmpp8=
+		</data>
 		<key>MauiSplash.storyboardc/01J-lp-oVM-view-Ze5-6b-2t3.nib</key>
 		<data>
 		Tudi3z6wi3uQrMRWyF14mN4lz98=
@@ -150,11 +154,11 @@
 		</data>
 		<key>PanrtyApp.dll</key>
 		<data>
-		4oe+ubsS4CT0wsRxsZiZ+g37c20=
+		hPI2WYF4GF9nGrqB9S77CPpah3Y=
 		</data>
 		<key>PanrtyApp.pdb</key>
 		<data>
-		LdwVNEtu2MS6fQilLGfHBFh0dT8=
+		uKtaBmlYqYHG5Nb9/xON9AcCZV0=
 		</data>
 		<key>PkgInfo</key>
 		<data>
@@ -872,6 +876,10 @@
 		<data>
 		mACB8hW3etOQikmIqzU2ujZkt8U=
 		</data>
+		<key>cross.png</key>
+		<data>
+		bQNxqglwbX6nWzvHVKIgEdBfU48=
+		</data>
 		<key>cs/Microsoft.Maui.Controls.resources.dll</key>
 		<data>
 		zkSoBwsRMQ9m3EXCYJvxIzItQd4=
@@ -911,6 +919,14 @@
 		<key>fr/Microsoft.Maui.Controls.resources.dll</key>
 		<data>
 		6RZE69xt62gPZ0iasR5eIpUSaCM=
+		</data>
+		<key>freezer.png</key>
+		<data>
+		/D/zGU1UTWSpP2oX8lgRA1M/gNQ=
+		</data>
+		<key>fridge.png</key>
+		<data>
+		yeptakbBgvlUUQuc6g17L0aYn78=
 		</data>
 		<key>he/Microsoft.Maui.Controls.resources.dll</key>
 		<data>
@@ -1019,6 +1035,10 @@
 		<key>pantry.png</key>
 		<data>
 		I4lf21rtmhRuohmpwGHzzgx5AVc=
+		</data>
+		<key>pantry1.png</key>
+		<data>
+		pFbts+K0+IkydOEotvFYSUMMO1w=
 		</data>
 		<key>pl/Microsoft.Maui.Controls.resources.dll</key>
 		<data>
@@ -1136,6 +1156,13 @@
 			<key>hash2</key>
 			<data>
 			GbIUT+2WANWKdCpaSl/XsQ1NDSwuefXYAZMHz1ZXBE8=
+			</data>
+		</dict>
+		<key>MauiInfo.plist</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			tx0KXqEC+DvcCGyogQTEQWHcCWJYYqH24NtPwhpQEjo=
 			</data>
 		</dict>
 		<key>MauiSplash.storyboardc/01J-lp-oVM-view-Ze5-6b-2t3.nib</key>
@@ -1352,14 +1379,14 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			4fU517T8olLKJ6ua0TyqznoLqERGJPwIxLekddvd7e8=
+			bkA4LzVDkE0frCaUCz12Lw5kBFaO0uE2VAX3z9EnkXc=
 			</data>
 		</dict>
 		<key>PanrtyApp.pdb</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			rmn2qa3aENqpdvE7ojTVJxlIO8zLXSkWkWR4VYbgERE=
+			bmSjmN7Vvv+DK3MsVG9cgYZttpPyEaQBV1uumHzrAVM=
 			</data>
 		</dict>
 		<key>PrivacyInfo.xcprivacy</key>
@@ -2608,6 +2635,13 @@
 			IpRk8V6KeHzO5RuKWVuDOhaimwqArGqimvQKATsuBL0=
 			</data>
 		</dict>
+		<key>cross.png</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			4LrHi5EAeu7ebGusRtk5DN8mdvCVSdF2N+imw3h+3WA=
+			</data>
+		</dict>
 		<key>cs/Microsoft.Maui.Controls.resources.dll</key>
 		<dict>
 			<key>hash2</key>
@@ -2676,6 +2710,20 @@
 			<key>hash2</key>
 			<data>
 			/uI+5J4oGs1fnojGzT801VYeX9OsiEJTuW9W8H8JFis=
+			</data>
+		</dict>
+		<key>freezer.png</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			1nYfPbcPSJk9wVPxsxaXRbaxF2dGDiYTX7BgzL42hKg=
+			</data>
+		</dict>
+		<key>fridge.png</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			Dj6QerhTmgtjX9My7Mm1K7wtIUVGHFGSfZ/2iMA04Ug=
 			</data>
 		</dict>
 		<key>he/Microsoft.Maui.Controls.resources.dll</key>
@@ -2865,6 +2913,13 @@
 			<key>hash2</key>
 			<data>
 			my94/PG9lNxj3QsYY3p0g5UHZySALwJNRPU3TX9gnPQ=
+			</data>
+		</dict>
+		<key>pantry1.png</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			gD1ZocBeM1z17vc2hKQTycLR+Kth2G3Ea1jWjNnWNnE=
 			</data>
 		</dict>
 		<key>pl/Microsoft.Maui.Controls.resources.dll</key>

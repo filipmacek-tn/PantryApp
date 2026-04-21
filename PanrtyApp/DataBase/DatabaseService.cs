@@ -39,6 +39,12 @@ namespace PanrtyApp.DataBase
             await Init();
             await _db.InsertAsync(ingredient);
         }
+        
+        public async Task DeleteIngredientAsync(Ingredients ingredient)
+        {
+            await Init();
+            await _db.DeleteAsync(ingredient);
+        }
 
         public async Task<List<Ingredients>> GetIngredientsAsync()
         {

@@ -29,6 +29,14 @@ namespace PanrtyApp.ViewModels
         }
 
         [RelayCommand]
+        async Task DeleteIngredient(Ingredients ingredient)
+        {
+            if (ingredient == null) return;
+            await _dbService.DeleteIngredientAsync(ingredient);
+            MyIngredients.Remove(ingredient);
+        }
+        
+        [RelayCommand]
         async Task OpenAddPopup()
         {
             var popup = new AddIngredientPopup();

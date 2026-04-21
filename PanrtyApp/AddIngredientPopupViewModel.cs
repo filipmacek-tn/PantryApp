@@ -9,6 +9,9 @@ public partial class AddIngredientPopupViewModel : ObservableObject
 {
     // Akcja, którą wywołamy z poziomu Code-behind
     public Action<Ingredients?> RequestClose { get; set; }
+    
+    public List<Ingredients.storagelocation> AllStorageLocations { get; } = 
+        Enum.GetValues(typeof(Ingredients.storagelocation)).Cast<Ingredients.storagelocation>().ToList();
 
     [ObservableProperty]
     string name;
@@ -16,12 +19,15 @@ public partial class AddIngredientPopupViewModel : ObservableObject
     [ObservableProperty]
     double quantity;
 
+    [ObservableProperty] 
+    Ingredients.storagelocation selectedlocation = Ingredients.storagelocation.Pantry;
+
     [RelayCommand]
     void Save()
     {
         if (string.IsNullOrWhiteSpace(Name)) return;
         
-        var ingredient = new Ingredients { Name = Name, Quantity = Quantity };
+        var ingredient = new Ingredients { Name = Name, Quantity = Quantity,  StorageLocation = selectedlocation };
         RequestClose?.Invoke(ingredient); // Prosimy o zamknięcie z danymi
     }
 
