@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices.JavaScript;
 using CommunityToolkit.Maui.Views;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -18,16 +19,27 @@ public partial class AddIngredientPopupViewModel : ObservableObject
 
     [ObservableProperty]
     double quantity;
+    
+    [ObservableProperty]
+    string unit;
 
     [ObservableProperty] 
-    Ingredients.storagelocation selectedlocation = Ingredients.storagelocation.Pantry;
+    DateTime boughtdate = DateTime.Now;
+
+    [ObservableProperty] 
+    DateTime selectedExpiryDate =  DateTime.Now;
+
+    [ObservableProperty] 
+    string notes;
+
+    [ObservableProperty] private Ingredients.storagelocation selectedlocation;
 
     [RelayCommand]
     void Save()
     {
         if (string.IsNullOrWhiteSpace(Name)) return;
         
-        var ingredient = new Ingredients { Name = Name, Quantity = Quantity,  StorageLocation = selectedlocation };
+        var ingredient = new Ingredients { Name = Name, Quantity = Quantity, Unit = Unit, StorageLocation = Selectedlocation, BoughtDate = Boughtdate, ExpirationDate = SelectedExpiryDate, Notes = Notes};
         RequestClose?.Invoke(ingredient); // Prosimy o zamknięcie z danymi
     }
 

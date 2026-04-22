@@ -9,8 +9,13 @@
 
     <VerticalStackLayout Spacing="10" Padding="20" BackgroundColor="White" WidthRequest="250">
         <Entry Text="{Binding Name}" Placeholder="Nazwa" />
-        <Entry Text="{Binding Quantity}" Placeholder="Ilość" Keyboard="Numeric" />
+            <HorizontalStackLayout>
+                <Entry Text="{Binding Quantity}" Placeholder="Ilość" Keyboard="Numeric" />
+                <Entry Text="{Binding Unit}" Placeholder="Jednostka"/>
+            </HorizontalStackLayout>
         <Picker ItemsSource="{Binding AllStorageLocations}" SelectedItem="{Binding Selectedlocation}" Title="Storage Place" />
+        <DatePicker Date="{Binding SelectedExpiryDate}" Format="dd/MM/yyyy"/>
+        <Entry Text="{Binding Notes}" Placeholder="Notatki"/>
         <Button Text="Zapisz" 
                 Command="{Binding SaveCommand}"/> 
         <Button Text="Anuluj" 

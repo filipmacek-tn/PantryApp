@@ -2,6 +2,7 @@
 using SQLiteNetExtensions.Attributes;
 using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices.JavaScript;
 using System.Text;
 
 namespace PanrtyApp.DataBase
@@ -14,8 +15,8 @@ namespace PanrtyApp.DataBase
         public storagelocation StorageLocation { get; set; }
         public double Quantity { get; set; }
         public string Unit { get; set; }
-        public string BoughtDate { get; set; }
-        public string ExpirationDate { get; set; }
+        public DateTime BoughtDate { get; set; }
+        public DateTime ExpirationDate { get; set; }
         public string Notes { get; set; }
 
         public enum storagelocation
