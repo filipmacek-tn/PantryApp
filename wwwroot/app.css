@@ -2216,14 +2216,22 @@ button.stat:hover {
 
 .account-banner .button {
     margin-left: auto;
+    flex-shrink: 0;
 }
 
 .account-banner .user-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
     width: 54px;
     height: 54px;
+    min-width: 54px;
     font-size: 1.25rem;
+    font-weight: 600;
+    border-radius: 50%;
     background: var(--green);
     color: #FBF6EC;
+    flex-shrink: 0;
 }
 
 .account-banner h1 {
@@ -2231,11 +2239,13 @@ button.stat:hover {
     font-size: 1.45rem;
     font-weight: 600;
     letter-spacing: -.02em;
+    margin: 0;
 }
 
 .account-banner p {
     font-size: .76rem;
     color: var(--ink-soft);
+    margin: 2px 0 0;
 }
 
 .mapping-list {
