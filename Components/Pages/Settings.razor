@@ -24,6 +24,13 @@
         </a>
     </div>
 
+    @if (_initError is not null)
+    {
+        <div class="auth-validation" style="margin-bottom: 16px">
+            @_initError
+        </div>
+    }
+
     <div class="settings-layout">
         <section class="panel settings-section settings-span">
             <div class="settings-section-head">
@@ -274,8 +281,17 @@
         var auth = await AuthState.GetAuthenticationStateAsync();
         _email = auth.User.Identity?.Name ?? "Konto";
 
-        await RefreshAsync();
+        try
+        {
+            await RefreshAsync();
+        }
+        catch (Exception ex)
+        {
+            _initError = $"Błąd inicjalizacji ustawień: {ex.Message}";
+        }
     }
+
+    private string? _initError;
 
     private async Task RefreshAsync()
     {
@@ -292,9 +308,12 @@
             var cache = await Recipes.GetCacheInfoAsync();
             _cacheEntries = cache.Entries;
             _cacheOldest = cache.Oldest?.ToLocalTime();
+
+            _initError = null;
         }
         catch (Exception ex)
         {
+            _initError = $"Błąd ładowania ustawień: {ex.Message}";
             Toasts.Error("Nie udało się wczytać ustawień: " + ex.Message);
         }
     }

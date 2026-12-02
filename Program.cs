@@ -19,6 +19,15 @@ CultureInfo.DefaultThreadCurrentUICulture = polish;
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
+// SignalR configuration for reverse proxy (Tailscale) scenarios
+builder.Services.AddSignalR(options =>
+{
+    options.ClientTimeoutInterval = TimeSpan.FromSeconds(60);
+    options.KeepAliveInterval = TimeSpan.FromSeconds(15);
+    options.MaximumReceiveMessageSize = 1024 * 1024; // 1 MB
+    options.EnableDetailedErrors = builder.Environment.IsDevelopment();
+});
+
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddScoped<IdentityRedirectManager>();
 builder.Services.AddScoped<AuthenticationStateProvider, IdentityRevalidatingAuthenticationStateProvider>();

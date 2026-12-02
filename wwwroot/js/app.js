@@ -39,4 +39,16 @@
             window.scrollTo({ top: 0, behavior: 'instant' });
         });
     }
+
+    // Listen for circuit reconnection events
+    if (window.Blazor) {
+        Blazor.addEventListener('circuitconnected', () => {
+            hideSplash();
+            console.debug('[PantryWeb] Circuit connected');
+        });
+
+        Blazor.addEventListener('circuitdisconnected', () => {
+            console.debug('[PantryWeb] Circuit disconnected');
+        });
+    }
 })();
