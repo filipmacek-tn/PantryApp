@@ -17,7 +17,10 @@ CultureInfo.DefaultThreadCurrentCulture = polish;
 CultureInfo.DefaultThreadCurrentUICulture = polish;
 
 builder.Services.AddRazorComponents()
-    .AddInteractiveServerComponents();
+    .AddInteractiveServerComponents(options =>
+    {
+        options.DetailedErrors = true;
+    });
 
 // SignalR configuration for reverse proxy (Tailscale) scenarios
 builder.Services.AddSignalR(options =>
@@ -87,7 +90,12 @@ builder.Services.AddDataProtection()
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<IngredientMapper>();
 builder.Services.AddSingleton<SettingsService>();
+builder.Services.AddSingleton<CircuitErrorHandler>();
 builder.Services.AddScoped<PantryService>();
+
+// Register circuit handler
+builder.Services.AddServerSideBlazor()
+    .AddCircuitOptions(options => { options.DetailedErrors = true; });
 builder.Services.AddScoped<ShoppingService>();
 builder.Services.AddScoped<RecipeService>();
 builder.Services.AddScoped<RecipeSearchService>();

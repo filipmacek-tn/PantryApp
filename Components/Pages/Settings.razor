@@ -278,8 +278,10 @@
 
     protected override async Task OnInitializedAsync()
     {
+        Console.WriteLine("[Settings] OnInitializedAsync started");
         var auth = await AuthState.GetAuthenticationStateAsync();
         _email = auth.User.Identity?.Name ?? "Konto";
+        Console.WriteLine($"[Settings] User: {_email}");
 
         try
         {
@@ -288,7 +290,9 @@
         catch (Exception ex)
         {
             _initError = $"Błąd inicjalizacji ustawień: {ex.Message}";
+            Console.WriteLine($"[Settings] OnInitializedAsync ERROR: {ex}");
         }
+        Console.WriteLine("[Settings] OnInitializedAsync completed");
     }
 
     private string? _initError;
@@ -297,23 +301,30 @@
     {
         try
         {
+            Console.WriteLine("[Settings] RefreshAsync started");
             _hasKey = await AppSettings.HasGroqApiKeyAsync();
+            Console.WriteLine("[Settings] HasGroqApiKeyAsync done");
             _aliasCount = (await Mapper.GetAliasRowsAsync()).Count;
+            Console.WriteLine("[Settings] GetAliasRowsAsync done");
 
             var stats = await Pantry.GetStatsAsync();
             _pantryCount = stats.Total;
+            Console.WriteLine("[Settings] GetStatsAsync done");
 
             _shoppingCount = (await Shopping.GetAllAsync()).Count;
+            Console.WriteLine("[Settings] GetAllAsync done");
 
             var cache = await Recipes.GetCacheInfoAsync();
             _cacheEntries = cache.Entries;
             _cacheOldest = cache.Oldest?.ToLocalTime();
+            Console.WriteLine("[Settings] GetCacheInfoAsync done");
 
             _initError = null;
         }
         catch (Exception ex)
         {
             _initError = $"Błąd ładowania ustawień: {ex.Message}";
+            Console.WriteLine($"[Settings] RefreshAsync ERROR: {ex}");
             Toasts.Error("Nie udało się wczytać ustawień: " + ex.Message);
         }
     }
