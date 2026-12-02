@@ -103,7 +103,7 @@ Brak Bootstrapa i frameworków JS — interfejs jest lekki, a cała logika dzia�
 │  Tailscale Serve            │
 │  terminacja TLS, proxy      │
 └──────────────┬──────────────┘
-               │ HTTP :8080
+               │ HTTP :8090 (host)
 ┌──────────────▼──────────────┐
 │  Blazor Server (.NET 10)    │
 │  Identity + komponenty UI   │
@@ -211,18 +211,33 @@ Bez klucza aplikacja nadal działa: korzysta ze słownika offline i zapisanych a
 
 ```bash
 mkdir -p data app-data
+cp .env.example .env   # opcjonalnie: ustaw inny PANTRY_PORT
 docker compose up -d --build
 ```
 
-Kontener nasłuchuje wyłącznie na `127.0.0.1:8080`. Dane są trwałe dzięki wolumenom:
+Kontener jest dostępny wyłącznie na `127.0.0.1:8090` (domyślnie). Port wewnętrzny kontenera pozostaje `8080`; zmieniasz tylko port hosta przez `PANTRY_PORT` w `.env` lub jednorazowo:
+
+```bash
+PANTRY_PORT=8181 docker compose up -d
+```
+
+Dane są trwałe dzięki wolumenom:
 
 - `./data` → baza SQLite,
 - `./app-data` → klucze Data Protection.
 
+Możesz użyć dowolnego wolnego portu z zakresu **1024–65535** (np. `8090`, `8181`, `5080`). Sprawdź zajętość przed uruchomieniem:
+
+```bash
+ss -ltn | grep -E ':(8090|8181|5080)\b'
+```
+
+Unikaj portów zajętych przez inne usługi (często `3000`, `5000`, `5173`, `8000`, `8080`, `8081`, `8443`).
+
 Sprawdzenie:
 
 ```bash
-curl http://127.0.0.1:8080/health
+curl http://127.0.0.1:8090/health
 docker compose logs -f pantry
 ```
 
@@ -231,11 +246,11 @@ docker compose logs -f pantry
 Zainstaluj Tailscale na serwerze i urządzeniach domowników, a następnie udostępnij aplikację w sieci tailnet:
 
 ```bash
-tailscale serve --bg 8080
+tailscale serve --bg 8090
 tailscale serve status
 ```
 
-Tailscale wystawi aplikację pod prywatnym adresem HTTPS (`https://<nazwa-serwera>.<tailnet>.ts.net`). Nie przekierowuj portu 8080 na publiczny internet.
+Tailscale wystawi aplikację pod prywatnym adresem HTTPS (`https://<nazwa-serwera>.<tailnet>.ts.net`). Nie przekierowuj portu 8090 na publiczny internet.
 
 ### Uruchomienie bez Dockera (systemd)
 
@@ -255,7 +270,7 @@ WorkingDirectory=/opt/pantry/publish
 ExecStart=/usr/bin/dotnet /opt/pantry/publish/PantryWeb.dll
 Restart=always
 Environment=ASPNETCORE_ENVIRONMENT=Production
-Environment=ASPNETCORE_URLS=http://127.0.0.1:8080
+Environment=ASPNETCORE_URLS=http://127.0.0.1:8090
 Environment=ConnectionStrings__DefaultConnection=Data Source=/var/lib/pantry/pantry.db;Cache=Shared
 Environment=DataProtection__KeysPath=/var/lib/pantry/keys
 

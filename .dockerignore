@@ -12,4 +12,7 @@ Data/*.db-wal
 App_Data
 **/appsettings.Local.json
 **/*.user
+.env
+.env.*
+!.env.example
 .DS_Store

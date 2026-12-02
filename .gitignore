@@ -18,6 +18,7 @@ secrets.json
 appsettings.Local.json
 .env
 .env.*
+!.env.example
 
 # IDE and OS files
 .vs/

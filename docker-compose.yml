@@ -4,8 +4,9 @@ services:
     container_name: pantry
     restart: unless-stopped
     ports:
-      # Bind to localhost only. Tailscale Serve terminates TLS and proxies here.
-      - "127.0.0.1:8080:8080"
+      # Port na hoście (domyślnie 8090). Kontener nadal nasłuchuje na 8080.
+      # Zmień przez PANTRY_PORT w pliku .env, np. PANTRY_PORT=8181.
+      - "127.0.0.1:${PANTRY_PORT:-8090}:8080"
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_URLS: http://+:8080
