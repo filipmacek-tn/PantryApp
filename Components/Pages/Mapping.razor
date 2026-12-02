@@ -1,0 +1,251 @@
+﻿@page "/ustawienia/mapowanie"
+@attribute [Authorize]
+
+<PageTitle>Dopasowanie nazw — Spiżarnia</PageTitle>
+
+<div class="page">
+    <a class="back-link" href="/ustawienia">
+        <Icon Name="arrow-left" Size="17" />
+        Wróć do ustawień
+    </a>
+
+    <header class="page-head">
+        <div>
+            <span class="eyebrow">Dopasowanie składników</span>
+            <h1>Nazwy produktów</h1>
+            <p class="page-sub">Przepisy pochodzą z angielskiej bazy TheMealDB. Tutaj możesz poprawić, jak Twoje produkty są tłumaczone na nazwy składników.</p>
+        </div>
+        <div class="head-action">
+            <button type="button" class="button ghost" @onclick="LoadAsync" disabled="@_loading">
+                <Icon Name="refresh" Size="16" />
+                Odśwież
+            </button>
+        </div>
+    </header>
+
+    <div class="recipe-status">
+        <span class="status-icon"><Icon Name="tag" Size="18" /></span>
+        <div>
+            <strong>@MappedCount z @_names.Count produktów ma dopasowanie.</strong>
+            <div class="mt-1">Nazwy po prawej to składniki w bazie przepisów, np. „eggs”, „milk”, „tomato”. Zmiana jest zapisywana na stałe i używana przy kolejnych wyszukiwaniach.</div>
+        </div>
+    </div>
+
+    @if (_loading)
+    {
+        <div class="panel panel-pad">
+            @for (var i = 0; i < 6; i++)
+            {
+                <div class="skeleton" style="height:50px;margin-bottom:8px"></div>
+            }
+        </div>
+    }
+    else if (_names.Count == 0)
+    {
+        <EmptyState IconName="pantry"
+                    Title="Brak produktów do dopasowania"
+                    Text="Dodaj produkty do spiżarni, a następnie wróć tutaj, aby poprawić ich dopasowanie.">
+            <Action>
+                <a class="button primary" href="/">
+                    <Icon Name="plus" Size="17" /> Przejdź do spiżarni
+                </a>
+            </Action>
+        </EmptyState>
+    }
+    else
+    {
+        <div class="toolbar">
+            <div class="search-field">
+                <span class="search-icon"><Icon Name="search" Size="18" /></span>
+                <input type="search" placeholder="Szukaj produktu lub dopasowania…" @bind="_search" @bind:event="oninput" aria-label="Szukaj w dopasowaniach" />
+                @if (!string.IsNullOrWhiteSpace(_search))
+                {
+                    <button type="button" class="icon-button sm clear-search" @onclick="() => _search = string.Empty" aria-label="Wyczyść">
+                        <Icon Name="x" Size="16" />
+                    </button>
+                }
+            </div>
+        </div>
+
+        @if (!FilteredNames.Any())
+        {
+            <EmptyState IconName="search" Title="Brak wyników" Text="Żaden produkt nie pasuje do tej frazy." />
+        }
+        else
+        {
+            <section class="panel">
+                <div class="panel-head">
+                    <h2>Dopasowania</h2>
+                    <span class="pill neutral">@FilteredNames.Count() produktów</span>
+                </div>
+                <div class="panel-body" style="padding-top:4px">
+                    <div class="mapping-list">
+                        @foreach (var name in FilteredNames)
+                        {
+                            var norm = IngredientMapper.Normalize(name);
+                            var alias = _aliases.GetValueOrDefault(norm);
+                            var canonical = _mapping.GetValueOrDefault(name);
+                            var status = alias is not null ? "własne" : canonical is not null ? "automatyczne" : "brak dopasowania";
+                            var statusClass = alias is not null ? "green" : canonical is not null ? "neutral" : "terracotta";
+
+                            <div class="mapping-row" @key="name">
+                                <div class="mapping-name">
+                                    @name
+                                    <small>
+                                        <span class="pill @statusClass" style="font-size:.58rem;padding:2px 6px">@status</span>
+                                    </small>
+                                </div>
+                                <span class="mapping-arrow"><Icon Name="chevron-right" Size="15" /></span>
+                                <input class="text-input"
+                                       placeholder="np. eggs"
+                                       @bind="_edits[name]"
+                                       @onkeydown="e => OnKeyDown(e, name)"
+                                       aria-label="Dopasowanie dla @name" />
+                                <div class="flex items-center gap-1">
+                                    <button type="button" class="button soft sm" @onclick="() => SaveAsync(name)" disabled="@(_savingName == name)">
+                                        @if (_savingName == name)
+                                        {
+                                            <span class="spinner" style="width:12px;height:12px;border-width:1.5px"></span>
+                                        }
+                                        else
+                                        {
+                                            <Icon Name="check" Size="14" />
+                                        }
+                                        Zapisz
+                                    </button>
+                                    @if (alias is not null)
+                                    {
+                                        <button type="button" class="icon-button sm danger" title="Usuń własne dopasowanie" aria-label="Usuń dopasowanie dla @name"
+                                                @onclick="() => DeleteAliasAsync(name)">
+                                            <Icon Name="trash" Size="15" />
+                                        </button>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </section>
+        }
+    }
+</div>
+
+@code {
+    [Inject] private PantryService Pantry { get; set; } = default!;
+    [Inject] private IngredientMapper Mapper { get; set; } = default!;
+    [Inject] private ToastService Toasts { get; set; } = default!;
+    [Inject] private DialogService Dialogs { get; set; } = default!;
+
+    private List<string> _names = new();
+    private Dictionary<string, string> _mapping = new(StringComparer.OrdinalIgnoreCase);
+    private Dictionary<string, IngredientAlias> _aliases = new(StringComparer.Ordinal);
+    private Dictionary<string, string> _edits = new(StringComparer.OrdinalIgnoreCase);
+    private string _search = string.Empty;
+    private string? _savingName;
+    private bool _loading = true;
+
+    private int MappedCount => _names.Count(n => _mapping.ContainsKey(n));
+
+    private IEnumerable<string> FilteredNames
+    {
+        get
+        {
+            var term = _search.Trim();
+            if (term.Length == 0) return _names;
+
+            return _names.Where(n =>
+                n.Contains(term, StringComparison.CurrentCultureIgnoreCase)
+                || (_mapping.GetValueOrDefault(n)?.Contains(term, StringComparison.CurrentCultureIgnoreCase) ?? false)
+                || (_aliases.GetValueOrDefault(IngredientMapper.Normalize(n))?.CanonicalName.Contains(term, StringComparison.CurrentCultureIgnoreCase) ?? false));
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        try
+        {
+            var names = await Pantry.GetDistinctNamesAsync();
+            var mapping = await Mapper.GetCanonicalMappingAsync(names);
+            var aliases = await Mapper.GetAliasRowsAsync();
+
+            _names = names;
+            _mapping = new Dictionary<string, string>(mapping, StringComparer.OrdinalIgnoreCase);
+            _aliases = aliases.ToDictionary(a => a.NormalizedName, StringComparer.Ordinal);
+            _edits = names.ToDictionary(
+                n => n,
+                n => mapping.GetValueOrDefault(n) ?? string.Empty,
+                StringComparer.OrdinalIgnoreCase);
+        }
+        catch (Exception ex)
+        {
+            Toasts.Error("Nie udało się wczytać dopasowań: " + ex.Message);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task OnKeyDown(KeyboardEventArgs e, string name)
+    {
+        if (e.Key == "Enter")
+        {
+            await SaveAsync(name);
+        }
+    }
+
+    private async Task SaveAsync(string name)
+    {
+        var value = _edits.GetValueOrDefault(name)?.Trim() ?? string.Empty;
+        if (value.Length == 0)
+        {
+            Toasts.Info("Wpisz nazwę składnika lub usuń własne dopasowanie.");
+            return;
+        }
+
+        _savingName = name;
+        try
+        {
+            await Mapper.SaveAliasAsync(name, value);
+            Toasts.Success($"Zapisano dopasowanie dla „{name}”.");
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            Toasts.Error(ex.Message);
+        }
+        finally
+        {
+            _savingName = null;
+        }
+    }
+
+    private async Task DeleteAliasAsync(string name)
+    {
+        var confirmed = await Dialogs.ConfirmAsync(
+            "Usunąć własne dopasowanie?",
+            $"Produkt „{name}” wróci do automatycznego dopasowania.",
+            "Usuń",
+            "Anuluj",
+            danger: true);
+
+        if (!confirmed) return;
+
+        try
+        {
+            await Mapper.DeleteAliasAsync(name);
+            Toasts.Success("Usunięto własne dopasowanie.");
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            Toasts.Error(ex.Message);
+        }
+    }
+}

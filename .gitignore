@@ -1,0 +1,33 @@
+# Build output
+bin/
+obj/
+publish/
+artifacts/
+
+# Local database and runtime data
+Data/*.db
+Data/*.db-shm
+Data/*.db-wal
+Data/*.sqlite
+Data/*.sqlite3
+App_Data/
+
+# User secrets and local configuration
+secrets.json
+*.user
+appsettings.Local.json
+.env
+.env.*
+
+# IDE and OS files
+.vs/
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+
+# Logs and test artifacts
+*.log
+TestResults/
+coverage/

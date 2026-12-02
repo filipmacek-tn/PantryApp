@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Spiżarnia">
+  <rect width="512" height="512" rx="116" fill="#2F6B4F"/>
+  <g fill="none" stroke="#FBF6EC" stroke-width="27" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M196 142h120l16 62v198a22 22 0 0 1-22 22H202a22 22 0 0 1-22-22V204l16-62Z"/>
+    <path d="M178 218h156"/>
+    <path d="M228 306h56"/>
+  </g>
+  <path d="M326 156c30-40 58-48 92-42-4 38-30 64-76 68" fill="#D8A13D"/>
+  <path d="M330 172c18-20 36-30 56-36" fill="none" stroke="#2F6B4F" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="312" cy="196" r="13" fill="#C56B4A"/>
+</svg>

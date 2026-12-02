@@ -1,0 +1,314 @@
+﻿@page "/przepisy"
+@attribute [Authorize]
+@implements IDisposable
+
+<PageTitle>Przepisy</PageTitle>
+
+<div class="page">
+    <header class="page-head">
+        <div>
+            <span class="eyebrow">Inspiracje z kuchni</span>
+            <h1>Przepisy</h1>
+            <p class="page-sub">@Subtitle</p>
+        </div>
+        <div class="head-action">
+            <button type="button" class="button ghost" @onclick="SearchAsync" disabled="@_loading">
+                <Icon Name="refresh" Size="17" />
+                Odśwież
+            </button>
+        </div>
+    </header>
+
+    @if (_loading)
+    {
+        <div class="search-progress">
+            <div class="search-progress-top">
+                <span class="flex items-center gap-2">
+                    <span class="spinner"></span>
+                    <span>@(_progress?.Phase ?? "Przygotowuję wyszukiwanie…")</span>
+                </span>
+                @if (_progress is not null && _progress.Total > 0)
+                {
+                    <span class="faint">@_progress.Done / @_progress.Total</span>
+                }
+            </div>
+            <div class="progress-track">
+                <div class="progress-fill" style="width:@ProgressPercent%"></div>
+            </div>
+        </div>
+    }
+
+    @if (_error is not null)
+    {
+        <div class="recipe-status warning">
+            <span class="status-icon"><Icon Name="alert" Size="18" /></span>
+            <div>
+                <strong>Nie udało się pobrać przepisów.</strong>
+                <div class="mt-1">@_error</div>
+                <div class="status-links">
+                    <button type="button" class="button ghost sm" @onclick="SearchAsync" disabled="@_loading">
+                        <Icon Name="refresh" Size="14" /> Spróbuj ponownie
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
+    else if (_outcome is not null)
+    {
+        <div class="recipe-status @(_outcome.Matches.Count == 0 ? "warning" : "")">
+            <span class="status-icon">
+                <Icon Name="@(_outcome.Matches.Count == 0 ? "search" : "sparkles")" Size="18" />
+            </span>
+            <div style="min-width:0;flex:1">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <strong>@_outcome.StatusText</strong>
+                    <span class="pill @(_outcome.HasApiKey ? "green" : "neutral")">
+                        <Icon Name="@(_outcome.HasApiKey ? "sparkles" : "wifi-off")" Size="11" />
+                        @_outcome.MappingMode
+                    </span>
+                </div>
+                <div class="mt-1 faint" style="font-size:.74rem">
+                    @_outcome.PantryItemCount składników w spiżarni · @_outcome.CanonicalCount rozpoznanych
+                    @if (_outcome.UnmappedNames.Count > 0)
+                    {
+                        <span> · @_outcome.UnmappedNames.Count bez dopasowania</span>
+                    }
+                </div>
+                @if (_outcome.UnmappedNames.Count > 0)
+                {
+                    <div class="mt-1" style="font-size:.74rem;color:var(--ink-soft)">
+                        Nie rozpoznano: @string.Join(", ", _outcome.UnmappedNames.Take(4))@(_outcome.UnmappedNames.Count > 4 ? "…" : "")
+                    </div>
+                }
+                <div class="status-links">
+                    <a class="button ghost sm" href="/ustawienia/mapowanie">
+                        <Icon Name="tag" Size="14" /> Dopasuj nazwy
+                    </a>
+                    @if (!_outcome.HasApiKey)
+                    {
+                        <a class="button soft sm" href="/ustawienia">
+                            <Icon Name="sparkles" Size="14" /> Dodaj klucz AI
+                        </a>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+
+    @if (!_loading && _outcome is not null && _outcome.Matches.Count > 0)
+    {
+        <div class="recipe-tabs">
+            <button type="button" class="chip @(_filter == "all" ? "active" : "")" @onclick='() => _filter = "all"'>
+                Wszystkie <span class="count">@_outcome.Matches.Count</span>
+            </button>
+            <button type="button" class="chip @(_filter == "complete" ? "active" : "")" @onclick='() => _filter = "complete"'>
+                <Icon Name="check-circle" Size="13" /> Gotowe <span class="count">@CompleteCount</span>
+            </button>
+            <button type="button" class="chip @(_filter == "almost" ? "active" : "")" @onclick='() => _filter = "almost"'>
+                <Icon Name="basket" Size="13" /> Prawie <span class="count">@AlmostCount</span>
+            </button>
+        </div>
+    }
+
+    @if (_loading)
+    {
+        <div class="recipe-grid">
+            @for (var i = 0; i < 6; i++)
+            {
+                <div class="skeleton" style="height:300px"></div>
+            }
+        </div>
+    }
+    else if (_outcome is not null)
+    {
+        if (_outcome.Matches.Count == 0)
+        {
+            if (_outcome.PantryItemCount == 0)
+            {
+                <EmptyState IconName="pantry"
+                            Title="Najpierw uzupełnij spiżarnię"
+                            Text="Dodaj kilka produktów, a znajdziemy przepisy, które możesz z nich ugotować.">
+                    <Action>
+                        <a class="button primary" href="/">
+                            <Icon Name="plus" Size="17" /> Przejdź do spiżarni
+                        </a>
+                    </Action>
+                </EmptyState>
+            }
+            else
+            {
+                <EmptyState IconName="search"
+                            Title="Brak dopasowanych przepisów"
+                            Text="Spróbuj dodać więcej produktów albo poprawić dopasowanie nazw. Im więcej składników, tym lepsze wyniki.">
+                    <Action>
+                        <div class="flex flex-wrap items-center justify-center gap-2">
+                            <a class="button ghost" href="/ustawienia/mapowanie">
+                                <Icon Name="tag" Size="16" /> Dopasuj nazwy
+                            </a>
+                            <button type="button" class="button primary" @onclick="SearchAsync">
+                                <Icon Name="refresh" Size="16" /> Szukaj ponownie
+                            </button>
+                        </div>
+                    </Action>
+                </EmptyState>
+            }
+        }
+        else if (!VisibleMatches.Any())
+        {
+            <EmptyState IconName="chef-hat"
+                        Title="Nic w tej zakładce"
+                        Text="W tej grupie nie ma przepisów. Zobacz wszystkie dopasowania.">
+                <Action>
+                    <button type="button" class="button ghost" @onclick='() => _filter = "all"'>Pokaż wszystkie</button>
+                </Action>
+            </EmptyState>
+        }
+        else
+        {
+            <div class="recipe-grid">
+                @foreach (var match in VisibleMatches)
+                {
+                    <RecipeCard Match="match"
+                                Adding="_addingId == match.IdMeal"
+                                Added="_added.Contains(match.IdMeal)"
+                                OnAddMissing="AddMissingAsync" />
+                }
+            </div>
+
+            @if (_filter == "all" && _outcome.Matches.Count > MaxCards)
+            {
+                <p class="faint text-center mt-3" style="font-size:.75rem">
+                    Pokazuję @MaxCards z @_outcome.Matches.Count przepisów. Zawęź wynik zakładką „Gotowe” lub „Prawie”.
+                </p>
+            }
+        }
+    }
+</div>
+
+@code {
+    private const int MaxCards = 60;
+
+    [Inject] private RecipeSearchService Search { get; set; } = default!;
+    [Inject] private RecipeShoppingService RecipeShopping { get; set; } = default!;
+    [Inject] private ToastService Toasts { get; set; } = default!;
+
+    private RecipeSearchOutcome? _outcome;
+    private RecipeSearchProgress? _progress;
+    private IProgress<RecipeSearchProgress>? _progressReporter;
+    private CancellationTokenSource? _cts;
+    private string? _error;
+    private string _filter = "all";
+    private bool _loading = true;
+    private string? _addingId;
+    private readonly HashSet<string> _added = new(StringComparer.OrdinalIgnoreCase);
+
+    private int CompleteCount => _outcome?.Matches.Count(m => m.IsComplete) ?? 0;
+    private int AlmostCount => _outcome?.Matches.Count(m => m.IsAlmost) ?? 0;
+
+    private int ProgressPercent
+    {
+        get
+        {
+            if (_progress is null || _progress.Total <= 0) return 8;
+            return Math.Clamp((int)Math.Round(_progress.Done * 100.0 / _progress.Total), 3, 100);
+        }
+    }
+
+    private IEnumerable<RecipeMatch> VisibleMatches
+    {
+        get
+        {
+            if (_outcome is null) return Enumerable.Empty<RecipeMatch>();
+
+            var items = _filter switch
+            {
+                "complete" => _outcome.Matches.Where(m => m.IsComplete),
+                "almost" => _outcome.Matches.Where(m => m.IsAlmost),
+                _ => _outcome.Matches
+            };
+
+            return items.Take(MaxCards);
+        }
+    }
+
+    private string Subtitle
+    {
+        get
+        {
+            if (_loading) return "Dopasowuję przepisy do Twojej spiżarni…";
+            if (_outcome is null) return "Gotowanie z tego, co masz pod ręką.";
+            if (_outcome.PantryItemCount == 0) return "Uzupełnij spiżarnię, aby znaleźć przepisy.";
+            return $"{CompleteCount} gotowych do ugotowania · {AlmostCount} z drobnymi brakami";
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _progressReporter = new Progress<RecipeSearchProgress>(progress =>
+        {
+            _progress = progress;
+            _ = InvokeAsync(StateHasChanged);
+        });
+
+        await SearchAsync();
+    }
+
+    private async Task SearchAsync()
+    {
+        _cts?.Cancel();
+        _cts?.Dispose();
+        _cts = new CancellationTokenSource();
+
+        _loading = true;
+        _error = null;
+        _outcome = null;
+        _progress = null;
+        _filter = "all";
+
+        try
+        {
+            _outcome = await Search.SearchAsync(_progressReporter, _cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+            Toasts.Error("Wyszukiwanie przepisów nie powiodło się.");
+        }
+        finally
+        {
+            _loading = false;
+            _progress = null;
+        }
+    }
+
+    private async Task AddMissingAsync(RecipeMatch match)
+    {
+        if (_addingId is not null) return;
+
+        _addingId = match.IdMeal;
+        try
+        {
+            var count = await RecipeShopping.AddMissingAsync(match);
+            _added.Add(match.IdMeal);
+            Toasts.Success($"Dodano {count} braków do listy zakupów.");
+        }
+        catch (Exception ex)
+        {
+            Toasts.Error(ex.Message);
+        }
+        finally
+        {
+            _addingId = null;
+        }
+    }
+
+    public void Dispose()
+    {
+        _cts?.Cancel();
+        _cts?.Dispose();
+    }
+}

@@ -1,0 +1,59 @@
+@implements IDisposable
+@inject ToastService Toasts
+
+<div class="toast-stack" aria-live="polite" aria-atomic="false">
+    @foreach (var toast in _items)
+    {
+        <div class="toast @toast.Kind.ToString().ToLowerInvariant()" role="status">
+            <span class="toast-icon">
+                <Icon Name="@(toast.Kind == ToastKind.Success ? "check-circle" : toast.Kind == ToastKind.Error ? "alert" : "info")" Size="20" />
+            </span>
+            <span class="toast-text">@toast.Text</span>
+            <button type="button" class="toast-close" aria-label="Zamknij" @onclick="() => Remove(toast.Id)">
+                <Icon Name="x" Size="16" />
+            </button>
+        </div>
+    }
+</div>
+
+@code {
+    private readonly List<ToastMessage> _items = new();
+
+    protected override void OnInitialized()
+    {
+        Toasts.ShowRequested += OnShow;
+        Toasts.HideRequested += OnHide;
+    }
+
+    private void OnShow(ToastMessage message)
+    {
+        _ = InvokeAsync(() =>
+        {
+            _items.Add(message);
+            while (_items.Count > 4) _items.RemoveAt(0);
+            StateHasChanged();
+        });
+    }
+
+    private void OnHide(Guid id)
+    {
+        _ = InvokeAsync(() =>
+        {
+            var item = _items.FirstOrDefault(t => t.Id == id);
+            if (item is not null) _items.Remove(item);
+            StateHasChanged();
+        });
+    }
+
+    private void Remove(Guid id)
+    {
+        var item = _items.FirstOrDefault(t => t.Id == id);
+        if (item is not null) _items.Remove(item);
+    }
+
+    public void Dispose()
+    {
+        Toasts.ShowRequested -= OnShow;
+        Toasts.HideRequested -= OnHide;
+    }
+}

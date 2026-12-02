@@ -1,0 +1,136 @@
+@using PantryWeb.Models
+
+<Modal Open="true"
+       Title="Przenieś do spiżarni"
+       Subtitle="Uzupełnij szczegóły, a produkt trafi od razu do Twojej kuchni."
+       Eyebrow="Zakupy"
+       Size="sm"
+       OnClose="Close">
+    <ChildContent>
+    <div class="form-grid">
+        <div class="panel-pad" style="border:1px solid var(--line);border-radius:var(--radius);background:var(--bg-tint)">
+            <div class="flex items-center justify-between gap-2">
+                <div>
+                    <strong style="font-size:.95rem">@Item.Name</strong>
+                    <div class="faint" style="font-size:.72rem;margin-top:2px">@Item.QuantityText</div>
+                </div>
+                <span class="pill green">Kupione</span>
+            </div>
+        </div>
+
+        <div class="field">
+            <span class="field-label">Gdzie trzymasz?</span>
+            <div class="segmented">
+                @foreach (var location in Locations)
+                {
+                    <button type="button"
+                            class="@(_location == location ? "active" : "")"
+                            @onclick="() => _location = location">
+                        <Icon Name="@location.ToIcon()" Size="16" />
+                        @location.ToPolish()
+                    </button>
+                }
+            </div>
+        </div>
+
+        <div class="field">
+            <label for="move-expiry">Data przydatności</label>
+            <input id="move-expiry" type="date" @bind="_expiration" />
+            <div class="chip-row" style="margin-top:2px">
+                @foreach (var preset in ExpiryPresets)
+                {
+                    <button type="button" class="chip" @onclick="() => SetExpiry(preset.Days)">@preset.Label</button>
+                }
+            </div>
+        </div>
+
+        <div class="field">
+            <label for="move-category">Kategoria</label>
+            <select id="move-category" @bind="_categoryId">
+                <option value="">Bez kategorii</option>
+                @foreach (var category in Categories)
+                {
+                    <option value="@category.Id">@category.Name</option>
+                }
+            </select>
+        </div>
+    </div>
+    </ChildContent>
+
+    <Footer>
+        <button type="button" class="button ghost" @onclick="Close">Anuluj</button>
+        <button type="button" class="button primary" @onclick="MoveAsync" disabled="@_saving">
+            @if (_saving)
+            {
+                <span class="spinner" style="width:14px;height:14px;border-width:1.5px;border-top-color:#fff"></span>
+                <span>Przenoszę…</span>
+            }
+            else
+            {
+                <Icon Name="pantry" Size="17" />
+                <span>Dodaj do spiżarni</span>
+            }
+        </button>
+    </Footer>
+</Modal>
+
+@code {
+    [Parameter, EditorRequired] public ShoppingListItem Item { get; set; } = default!;
+    [Parameter, EditorRequired] public IReadOnlyList<Category> Categories { get; set; } = Array.Empty<Category>();
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public EventCallback OnMoved { get; set; }
+
+    [Inject] private ShoppingService Shopping { get; set; } = default!;
+    [Inject] private ToastService Toasts { get; set; } = default!;
+
+    private static readonly StorageLocation[] Locations =
+    [
+        StorageLocation.Pantry,
+        StorageLocation.Fridge,
+        StorageLocation.Freezer
+    ];
+
+    private static readonly (string Label, int Days)[] ExpiryPresets =
+    [
+        ("3 dni", 3),
+        ("Tydzień", 7),
+        ("2 tygodnie", 14),
+        ("Miesiąc", 30)
+    ];
+
+    private StorageLocation _location = StorageLocation.Pantry;
+    private DateOnly _expiration = DateOnly.FromDateTime(DateTime.Today.AddDays(7));
+    private int? _categoryId;
+    private bool _saving;
+
+    protected override void OnInitialized()
+    {
+        _categoryId = Item.CategoryId;
+    }
+
+    private void SetExpiry(int days)
+    {
+        _expiration = DateOnly.FromDateTime(DateTime.Today.AddDays(days));
+    }
+
+    private async Task MoveAsync()
+    {
+        _saving = true;
+        try
+        {
+            await Shopping.MoveToPantryAsync(Item.Id, _location, _expiration, _categoryId);
+            Toasts.Success($"„{Item.Name}” trafiło do spiżarni.");
+            await OnMoved.InvokeAsync();
+        }
+        catch (Exception ex)
+        {
+            Toasts.Error(ex.Message);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private Task Close() => OnClose.InvokeAsync();
+}

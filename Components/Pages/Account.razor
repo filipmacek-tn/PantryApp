@@ -1,0 +1,199 @@
+﻿@page "/konto"
+@attribute [Authorize]
+@using Microsoft.AspNetCore.Identity
+@using PantryWeb.Data
+
+<PageTitle>Konto — Spiżarnia</PageTitle>
+
+<div class="page" style="max-width:720px;margin:0 auto">
+    <a class="back-link" href="/ustawienia">
+        <Icon Name="arrow-left" Size="17" />
+        Wróć do ustawień
+    </a>
+
+    <div class="account-banner">
+        <span class="user-avatar" style="width:58px;height:58px;font-size:1.3rem">@Initial</span>
+        <div style="min-width:0;flex:1">
+            <span class="eyebrow">Twoje konto</span>
+            <h1>@_email</h1>
+            <p>Wspólna spiżarnia dla całego domu</p>
+        </div>
+    </div>
+
+    <div class="settings-layout" style="grid-template-columns:1fr">
+        <section class="panel settings-section">
+            <div class="settings-section-head">
+                <span class="section-icon"><Icon Name="lock" Size="18" /></span>
+                <div>
+                    <h2>Zmiana hasła</h2>
+                    <p>Użyj co najmniej 8 znaków.</p>
+                </div>
+            </div>
+            <div class="settings-section-body">
+                @if (_error is not null)
+                {
+                    <div class="auth-validation mb-3">@_error</div>
+                }
+                @if (_success is not null)
+                {
+                    <div class="auth-validation mb-3" style="border-color:#C9E2D2;background:var(--green-tint);color:var(--green-deep)">@_success</div>
+                }
+
+                <form class="form-grid" @onsubmit="ChangePasswordAsync" @onsubmit:preventDefault="true">
+                    <div class="field">
+                        <label for="current-pass">Obecne hasło</label>
+                        <InputText id="current-pass" type="password" @bind-Value="_current" autocomplete="current-password" />
+                    </div>
+                    <div class="form-row">
+                        <div class="field">
+                            <label for="new-pass">Nowe hasło</label>
+                            <InputText id="new-pass" type="password" @bind-Value="_newPassword" autocomplete="new-password" />
+                        </div>
+                        <div class="field">
+                            <label for="confirm-pass">Powtórz nowe hasło</label>
+                            <InputText id="confirm-pass" type="password" @bind-Value="_confirm" autocomplete="new-password" />
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="button primary" disabled="@_saving">
+                            @if (_saving)
+                            {
+                                <span class="spinner" style="width:14px;height:14px;border-width:1.5px;border-top-color:#fff"></span>
+                            }
+                            else
+                            {
+                                <Icon Name="check" Size="16" />
+                            }
+                            Zmień hasło
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <section class="panel settings-section">
+            <div class="settings-section-head">
+                <span class="section-icon"><Icon Name="user" Size="18" /></span>
+                <div>
+                    <h2>Wspólne gospodarstwo</h2>
+                    <p>Dodaj kolejne konto dla domownika — dane są wspólne.</p>
+                </div>
+            </div>
+            <div class="settings-section-body">
+                <div class="setting-row">
+                    <div class="setting-copy">
+                        <strong>Dodaj domownika</strong>
+                        <span>Nowe konto zobaczy tę samą spiżarnię i listę zakupów.</span>
+                    </div>
+                    <a class="button soft sm" href="/Account/Register">
+                        <Icon Name="plus" Size="14" />
+                        Utwórz konto
+                    </a>
+                </div>
+                <div class="setting-row">
+                    <div class="setting-copy">
+                        <strong>Wyloguj się</strong>
+                        <span>Zakończ sesję na tym urządzeniu.</span>
+                    </div>
+                    <form action="/Account/Logout" method="post">
+                        <AntiforgeryToken />
+                        <input type="hidden" name="ReturnUrl" value="" />
+                        <button type="submit" class="button ghost sm">
+                            <Icon Name="logout" Size="14" />
+                            Wyloguj
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </div>
+</div>
+
+@code {
+    [Inject] private UserManager<ApplicationUser> UserManager { get; set; } = default!;
+    [Inject] private SignInManager<ApplicationUser> SignInManager { get; set; } = default!;
+    [Inject] private AuthenticationStateProvider AuthState { get; set; } = default!;
+    [Inject] private ToastService Toasts { get; set; } = default!;
+
+    private ApplicationUser? _user;
+    private string _email = string.Empty;
+    private string _current = string.Empty;
+    private string _newPassword = string.Empty;
+    private string _confirm = string.Empty;
+    private string? _error;
+    private string? _success;
+    private bool _saving;
+
+    [SupplyParameterFromQuery(Name = "added")]
+    private string? Added { get; set; }
+
+    private string Initial => string.IsNullOrEmpty(_email) ? "?" : _email[..1].ToUpperInvariant();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await AuthState.GetAuthenticationStateAsync();
+        _user = await UserManager.GetUserAsync(state.User);
+        _email = _user is null ? (state.User.Identity?.Name ?? "Konto") : (await UserManager.GetEmailAsync(_user) ?? "Konto");
+
+        if (!string.IsNullOrEmpty(Added))
+        {
+            _success = "Dodano nowe konto domownika.";
+        }
+    }
+
+    private async Task ChangePasswordAsync()
+    {
+        _error = null;
+        _success = null;
+
+        if (_user is null)
+        {
+            _error = "Nie udało się wczytać konta.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(_current))
+        {
+            _error = "Podaj obecne hasło.";
+            return;
+        }
+
+        if (_newPassword.Length < 8)
+        {
+            _error = "Nowe hasło musi mieć co najmniej 8 znaków.";
+            return;
+        }
+
+        if (_newPassword != _confirm)
+        {
+            _error = "Nowe hasła nie są identyczne.";
+            return;
+        }
+
+        _saving = true;
+        try
+        {
+            var result = await UserManager.ChangePasswordAsync(_user, _current, _newPassword);
+            if (!result.Succeeded)
+            {
+                _error = string.Join(" ", result.Errors.Select(e => e.Description));
+                return;
+            }
+
+            await SignInManager.RefreshSignInAsync(_user);
+            _current = string.Empty;
+            _newPassword = string.Empty;
+            _confirm = string.Empty;
+            _success = "Hasło zostało zmienione.";
+            Toasts.Success("Hasło zmienione.");
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

@@ -1,0 +1,485 @@
+﻿@page "/ustawienia"
+@attribute [Authorize]
+
+<PageTitle>Ustawienia — Spiżarnia</PageTitle>
+
+<div class="page">
+    <header class="page-head">
+        <div>
+            <span class="eyebrow">Konfiguracja</span>
+            <h1>Ustawienia</h1>
+            <p class="page-sub">Konto, asystent AI, dopasowanie składników i kopie zapasowe.</p>
+        </div>
+    </header>
+
+    <div class="account-banner">
+        <span class="user-avatar">@Initial</span>
+        <div style="min-width:0;flex:1">
+            <h1 style="font-size:1.25rem">@_email</h1>
+            <p>Konto domownika · wspólna spiżarnia i lista zakupów</p>
+        </div>
+        <a class="button ghost sm" href="/konto">
+            <Icon Name="user" Size="15" />
+            Konto
+        </a>
+    </div>
+
+    <div class="settings-layout">
+        <section class="panel settings-section settings-span">
+            <div class="settings-section-head">
+                <span class="section-icon"><Icon Name="sparkles" Size="18" /></span>
+                <div>
+                    <h2>Asystent AI</h2>
+                    <p>Opcjonalne dopasowanie polskich nazw do składników przepisów przez Groq.</p>
+                </div>
+            </div>
+            <div class="settings-section-body">
+                <div class="setting-row">
+                    <div class="setting-copy">
+                        <strong>Status</strong>
+                        <span>@(_hasKey ? "Klucz API jest zapisany. Nowe produkty będą dopasowywane automatycznie." : "Działa dopasowanie offline. Możesz dodać klucz, aby poprawić rozpoznawanie.")</span>
+                    </div>
+                    <span class="pill @(_hasKey ? "green" : "neutral")">
+                        <span class="status-dot @(_hasKey ? "" : "off")"></span>
+                        @(_hasKey ? "AI aktywne" : "Offline")
+                    </span>
+                </div>
+
+                <form class="key-form" @onsubmit="SaveKeyAsync" @onsubmit:preventDefault="true">
+                    <input class="text-input"
+                           type="password"
+                           placeholder="gsk_… (klucz Groq API)"
+                           @bind="_keyInput"
+                           autocomplete="off"
+                           aria-label="Klucz Groq API" />
+                    <button type="submit" class="button primary sm" disabled="@_savingKey">
+                        @if (_savingKey)
+                        {
+                            <span class="spinner" style="width:12px;height:12px;border-width:1.5px;border-top-color:#fff"></span>
+                        }
+                        else
+                        {
+                            <Icon Name="key" Size="14" />
+                        }
+                        Zapisz
+                    </button>
+                </form>
+
+                <div class="flex items-center gap-2 flex-wrap mt-2">
+                    @if (_hasKey)
+                    {
+                        <button type="button" class="button ghost sm" @onclick="TestKeyAsync" disabled="@_testing">
+                            @if (_testing)
+                            {
+                                <span class="spinner" style="width:12px;height:12px;border-width:1.5px"></span>
+                            }
+                            else
+                            {
+                                <Icon Name="wifi-off" Size="14" />
+                            }
+                            Testuj połączenie
+                        </button>
+                        <button type="button" class="button danger-soft sm" @onclick="RemoveKeyAsync" disabled="@_savingKey">
+                            <Icon Name="trash" Size="14" />
+                            Usuń klucz
+                        </button>
+                    }
+                    <span class="faint" style="font-size:.7rem">Klucz jest szyfrowany i przechowywany na Twoim serwerze.</span>
+                </div>
+
+                @if (_testMessage is not null)
+                {
+                    <div class="auth-validation mt-2" style="border-color:@(_testOk ? "#C9E2D2" : "#EBC9C4");background:@(_testOk ? "var(--green-tint)" : "var(--danger-soft)");color:@(_testOk ? "var(--green-deep)" : "var(--danger)")">
+                        @_testMessage
+                    </div>
+                }
+
+                <p class="field-hint mt-3">
+                    Klucz możesz wygenerować bezpłatnie na
+                    <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer" style="color:var(--green);font-weight:600">console.groq.com</a>.
+                    Wysyłane są tylko nazwy produktów — bez ilości, dat i notatek.
+                </p>
+            </div>
+        </section>
+
+        <section class="panel settings-section">
+            <div class="settings-section-head">
+                <span class="section-icon"><Icon Name="tag" Size="18" /></span>
+                <div>
+                    <h2>Dopasowanie składników</h2>
+                    <p>Popraw tłumaczenie nazw, aby przepisy lepiej pasowały.</p>
+                </div>
+            </div>
+            <div class="settings-section-body">
+                <div class="setting-row">
+                    <div class="setting-copy">
+                        <strong>Własne dopasowania</strong>
+                        <span>@_aliasCount zapisanych aliasów produktów.</span>
+                    </div>
+                    <a class="button soft sm" href="/ustawienia/mapowanie">
+                        <Icon Name="edit" Size="14" />
+                        Edytuj
+                    </a>
+                </div>
+                <div class="setting-row">
+                    <div class="setting-copy">
+                        <strong>Pamięć podręczna przepisów</strong>
+                        <span>@_cacheEntries wpisów@(_cacheOldest is not null ? $" · najstarszy {_cacheOldest:dd.MM.yyyy}" : "") · ważność 7 dni</span>
+                    </div>
+                    <button type="button" class="button ghost sm" @onclick="ClearCacheAsync">
+                        <Icon Name="refresh" Size="14" />
+                        Wyczyść
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel settings-section">
+            <div class="settings-section-head">
+                <span class="section-icon"><Icon Name="database" Size="18" /></span>
+                <div>
+                    <h2>Dane i kopie</h2>
+                    <p>Eksportuj, importuj lub wyczyść zawartość spiżarni.</p>
+                </div>
+            </div>
+            <div class="settings-section-body">
+                <div class="setting-row">
+                    <div class="setting-copy">
+                        <strong>Kopia zapasowa</strong>
+                        <span>@_pantryCount produktów · @_shoppingCount pozycji listy · @_aliasCount aliasów</span>
+                    </div>
+                    <a class="button ghost sm" href="/api/backup" download>
+                        <Icon Name="download" Size="14" />
+                        Pobierz JSON
+                    </a>
+                </div>
+
+                <div class="import-box">
+                    <InputFile OnChange="OnFileSelected" accept=".json,application/json" class="file-input" />
+                    <p>
+                        @if (_file is null)
+                        {
+                            <span>Wybierz plik kopii zapasowej (JSON), aby odtworzyć dane.</span>
+                        }
+                        else
+                        {
+                            <span><strong>@_file.Name</strong> · @((_file.Size / 1024.0).ToString("0.#")) KB</span>
+                        }
+                    </p>
+                    <button type="button" class="button primary sm" @onclick="ImportAsync" disabled="@(_file is null || _importing)">
+                        @if (_importing)
+                        {
+                            <span class="spinner" style="width:12px;height:12px;border-width:1.5px;border-top-color:#fff"></span>
+                        }
+                        else
+                        {
+                            <Icon Name="upload" Size="14" />
+                        }
+                        Importuj
+                    </button>
+                </div>
+
+                <label class="check-line mt-2" style="font-size:.76rem;color:var(--ink-soft)">
+                    <InputCheckbox @bind="_replace" />
+                    <span>Zastąp istniejące dane (bez tego kopie zostaną dopisane)</span>
+                </label>
+            </div>
+        </section>
+
+        <section class="panel settings-section settings-span danger-zone">
+            <div class="settings-section-head">
+                <span class="section-icon"><Icon Name="alert" Size="18" /></span>
+                <div>
+                    <h2>Strefa ryzyka</h2>
+                    <p>Operacje nieodwracalne. Najpierw pobierz kopię zapasową.</p>
+                </div>
+            </div>
+            <div class="settings-section-body">
+                <div class="setting-row">
+                    <div class="setting-copy">
+                        <strong>Wyczyść spiżarnię</strong>
+                        <span>Usuwa wszystkie produkty. Lista zakupów i dopasowania zostaną.</span>
+                    </div>
+                    <button type="button" class="button danger-soft sm" @onclick="ClearPantryAsync" disabled="@_clearing">
+                        <Icon Name="trash" Size="14" />
+                        Wyczyść
+                    </button>
+                </div>
+                <div class="setting-row">
+                    <div class="setting-copy">
+                        <strong>Wyczyść listę zakupów</strong>
+                        <span>Usuwa wszystkie pozycje, także kupione.</span>
+                    </div>
+                    <button type="button" class="button danger-soft sm" @onclick="ClearShoppingAsync" disabled="@_clearing">
+                        <Icon Name="trash" Size="14" />
+                        Wyczyść
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel settings-section settings-span">
+            <div class="settings-section-head">
+                <span class="section-icon"><Icon Name="leaf" Size="18" /></span>
+                <div>
+                    <h2>O aplikacji</h2>
+                    <p>Spiżarnia 1.0 · Blazor Server + SQLite</p>
+                </div>
+            </div>
+            <div class="settings-section-body">
+                <p style="font-size:.78rem;line-height:1.55;color:var(--ink-soft)">
+                    Prywatna aplikacja kuchenna działająca na Twoim serwerze domowym i dostępna przez Tailscale.
+                    Przepisy pochodzą z <a href="https://www.themealdb.com" target="_blank" rel="noopener noreferrer" style="color:var(--green);font-weight:600">TheMealDB</a>.
+                    Dane nie opuszczają serwera, z wyjątkiem nazw produktów wysyłanych do Groq — i tylko jeśli dodasz klucz AI.
+                </p>
+            </div>
+        </section>
+    </div>
+</div>
+
+@code {
+    [Inject] private SettingsService AppSettings { get; set; } = default!;
+    [Inject] private GroqIngredientMatcher Groq { get; set; } = default!;
+    [Inject] private RecipeService Recipes { get; set; } = default!;
+    [Inject] private BackupService Backup { get; set; } = default!;
+    [Inject] private PantryService Pantry { get; set; } = default!;
+    [Inject] private ShoppingService Shopping { get; set; } = default!;
+    [Inject] private IngredientMapper Mapper { get; set; } = default!;
+    [Inject] private AuthenticationStateProvider AuthState { get; set; } = default!;
+    [Inject] private ToastService Toasts { get; set; } = default!;
+    [Inject] private DialogService Dialogs { get; set; } = default!;
+
+    private string _email = string.Empty;
+    private bool _hasKey;
+    private string _keyInput = string.Empty;
+    private bool _savingKey;
+    private bool _testing;
+    private bool _testOk;
+    private string? _testMessage;
+
+    private int _pantryCount;
+    private int _shoppingCount;
+    private int _aliasCount;
+    private int _cacheEntries;
+    private DateTime? _cacheOldest;
+    private bool _importing;
+    private bool _clearing;
+    private bool _replace;
+    private IBrowserFile? _file;
+
+    private string Initial => string.IsNullOrEmpty(_email) ? "?" : _email[..1].ToUpperInvariant();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var auth = await AuthState.GetAuthenticationStateAsync();
+        _email = auth.User.Identity?.Name ?? "Konto";
+
+        await RefreshAsync();
+    }
+
+    private async Task RefreshAsync()
+    {
+        try
+        {
+            _hasKey = await AppSettings.HasGroqApiKeyAsync();
+            _aliasCount = (await Mapper.GetAliasRowsAsync()).Count;
+
+            var stats = await Pantry.GetStatsAsync();
+            _pantryCount = stats.Total;
+
+            _shoppingCount = (await Shopping.GetAllAsync()).Count;
+
+            var cache = await Recipes.GetCacheInfoAsync();
+            _cacheEntries = cache.Entries;
+            _cacheOldest = cache.Oldest?.ToLocalTime();
+        }
+        catch (Exception ex)
+        {
+            Toasts.Error("Nie udało się wczytać ustawień: " + ex.Message);
+        }
+    }
+
+    private async Task SaveKeyAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_keyInput))
+        {
+            Toasts.Info("Wklej klucz API Groq.");
+            return;
+        }
+
+        _savingKey = true;
+        _testMessage = null;
+        try
+        {
+            await AppSettings.SaveGroqApiKeyAsync(_keyInput);
+            _keyInput = string.Empty;
+            _hasKey = true;
+            Toasts.Success("Klucz Groq zapisany.");
+        }
+        catch (Exception ex)
+        {
+            Toasts.Error(ex.Message);
+        }
+        finally
+        {
+            _savingKey = false;
+        }
+    }
+
+    private async Task TestKeyAsync()
+    {
+        _testing = true;
+        try
+        {
+            var (ok, message) = await Groq.TestKeyAsync();
+            _testOk = ok;
+            _testMessage = message;
+            if (ok) Toasts.Success(message);
+            else Toasts.Error(message);
+        }
+        finally
+        {
+            _testing = false;
+        }
+    }
+
+    private async Task RemoveKeyAsync()
+    {
+        var confirmed = await Dialogs.ConfirmAsync(
+            "Usunąć klucz AI?",
+            "Dopasowanie wróci do trybu offline. Zapisane aliasy pozostaną.",
+            "Usuń",
+            "Anuluj",
+            danger: true);
+
+        if (!confirmed) return;
+
+        _savingKey = true;
+        try
+        {
+            await AppSettings.RemoveGroqApiKeyAsync();
+            _hasKey = false;
+            _testMessage = null;
+            Toasts.Success("Klucz AI usunięty.");
+        }
+        catch (Exception ex)
+        {
+            Toasts.Error(ex.Message);
+        }
+        finally
+        {
+            _savingKey = false;
+        }
+    }
+
+    private async Task ClearCacheAsync()
+    {
+        try
+        {
+            await Recipes.ClearCacheAsync();
+            _cacheEntries = 0;
+            _cacheOldest = null;
+            Toasts.Success("Pamięć podręczna przepisów wyczyszczona.");
+        }
+        catch (Exception ex)
+        {
+            Toasts.Error(ex.Message);
+        }
+    }
+
+    private void OnFileSelected(InputFileChangeEventArgs e)
+    {
+        _file = e.File;
+    }
+
+    private async Task ImportAsync()
+    {
+        if (_file is null) return;
+
+        var confirmed = await Dialogs.ConfirmAsync(
+            _replace ? "Zastąpić dane?" : "Zaimportować dane?",
+            _replace
+                ? "Obecna spiżarnia, lista zakupów i aliasy zostaną zastąpione zawartością pliku."
+                : "Zawartość pliku zostanie dopisana do obecnych danych.",
+            "Importuj",
+            "Anuluj",
+            danger: _replace);
+
+        if (!confirmed) return;
+
+        _importing = true;
+        try
+        {
+            await using var stream = _file.OpenReadStream(10 * 1024 * 1024);
+            var result = await Backup.ImportAsync(stream, _replace);
+            Toasts.Success($"Zaimportowano: {result.Ingredients} produktów, {result.ShoppingItems} zakupów, {result.Aliases} aliasów.");
+            _file = null;
+            _replace = false;
+            await RefreshAsync();
+        }
+        catch (Exception ex)
+        {
+            Toasts.Error(ex.Message);
+        }
+        finally
+        {
+            _importing = false;
+        }
+    }
+
+    private async Task ClearPantryAsync()
+    {
+        var confirmed = await Dialogs.ConfirmAsync(
+            "Wyczyścić spiżarnię?",
+            "Wszystkie produkty zostaną usunięte. Tej operacji nie można cofnąć.",
+            "Wyczyść",
+            "Anuluj",
+            danger: true);
+
+        if (!confirmed) return;
+
+        _clearing = true;
+        try
+        {
+            await Pantry.ClearAllAsync();
+            _pantryCount = 0;
+            Toasts.Success("Spiżarnia wyczyszczona.");
+        }
+        catch (Exception ex)
+        {
+            Toasts.Error(ex.Message);
+        }
+        finally
+        {
+            _clearing = false;
+        }
+    }
+
+    private async Task ClearShoppingAsync()
+    {
+        var confirmed = await Dialogs.ConfirmAsync(
+            "Wyczyścić listę zakupów?",
+            "Wszystkie pozycje listy zostaną usunięte.",
+            "Wyczyść",
+            "Anuluj",
+            danger: true);
+
+        if (!confirmed) return;
+
+        _clearing = true;
+        try
+        {
+            await Shopping.ClearAllAsync();
+            _shoppingCount = 0;
+            Toasts.Success("Lista zakupów wyczyszczona.");
+        }
+        catch (Exception ex)
+        {
+            Toasts.Error(ex.Message);
+        }
+        finally
+        {
+            _clearing = false;
+        }
+    }
+}

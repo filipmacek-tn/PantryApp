@@ -1,0 +1,302 @@
+﻿@page "/przepisy/{Id}"
+@attribute [Authorize]
+@implements IDisposable
+
+<PageTitle>@(_match?.Name ?? "Przepis") — Spiżarnia</PageTitle>
+
+<a class="back-link" href="/przepisy">
+    <Icon Name="arrow-left" Size="17" />
+    Wróć do przepisów
+</a>
+
+@if (_loading)
+{
+    <div class="detail-page">
+        <div class="detail-hero">
+            <div class="skeleton" style="aspect-ratio:4/3;border-radius:24px"></div>
+            <div>
+                <div class="skeleton" style="height:18px;width:40%;margin-bottom:12px"></div>
+                <div class="skeleton" style="height:52px;width:85%;margin-bottom:12px"></div>
+                <div class="skeleton" style="height:80px"></div>
+            </div>
+        </div>
+    </div>
+}
+else if (_match is null)
+{
+    <EmptyState IconName="chef-hat"
+                Title="Nie znaleziono przepisu"
+                Text="Ten przepis mógł zostać usunięty albo adres jest nieprawidłowy.">
+        <Action>
+            <a class="button primary" href="/przepisy">
+                <Icon Name="book" Size="17" /> Wróć do przepisów
+            </a>
+        </Action>
+    </EmptyState>
+}
+else
+{
+    <div class="detail-page">
+        <div class="detail-hero">
+            <div class="detail-image">
+                @if (!string.IsNullOrWhiteSpace(_match.ThumbnailUrl))
+                {
+                    <img src="@_match.ThumbnailUrl" alt="@_match.Name" />
+                }
+                else
+                {
+                    <span class="recipe-image-fallback"><Icon Name="chef-hat" Size="48" /></span>
+                }
+            </div>
+
+            <div class="detail-intro">
+                <div class="detail-tags">
+                    @if (!string.IsNullOrWhiteSpace(_match.Category))
+                    {
+                        <span>@_match.Category</span>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(_match.Category) && !string.IsNullOrWhiteSpace(_match.Area))
+                    {
+                        <span class="dot" style="width:3px;height:3px;border-radius:50%;background:var(--line-strong)"></span>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(_match.Area))
+                    {
+                        <span>@_match.Area</span>
+                    }
+                </div>
+
+                <h1>@_match.Name</h1>
+
+                <div class="coverage-card">
+                    <div class="coverage-ring" style="--p:@_match.CoveragePercent">
+                        <span>@_match.CoveragePercent%</span>
+                    </div>
+                    <div class="coverage-copy">
+                        <strong>
+                            @if (_match.IsComplete)
+                            {
+                                <span>Masz wszystkie składniki</span>
+                            }
+                            else
+                            {
+                                <span>Brakuje @_match.MissingIngredients.Count z @_match.TotalIngredients</span>
+                            }
+                        </strong>
+                        <p>@_match.MatchedIngredients.Count z @_match.TotalIngredients składników jest w Twojej spiżarni.</p>
+                    </div>
+                </div>
+
+                <div class="detail-actions">
+                    @if (!_match.IsComplete)
+                    {
+                        <button type="button" class="button primary" @onclick="AddAllMissingAsync" disabled="@_addingAll">
+                            @if (_addingAll)
+                            {
+                                <span class="spinner" style="width:15px;height:15px;border-width:1.5px;border-top-color:#fff"></span>
+                                <span>Dodaję…</span>
+                            }
+                            else
+                            {
+                                <Icon Name="basket" Size="17" />
+                                <span>Dodaj braki do listy</span>
+                            }
+                        </button>
+                    }
+                    else
+                    {
+                        <span class="pill green" style="padding:9px 12px">
+                            <Icon Name="check-circle" Size="15" /> Gotowe do gotowania
+                        </span>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(_match.SourceUrl))
+                    {
+                        <a class="button ghost" href="@_match.SourceUrl" target="_blank" rel="noopener noreferrer">
+                            <Icon Name="external" Size="16" /> Źródło
+                        </a>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(_match.YoutubeUrl))
+                    {
+                        <a class="button ghost" href="@_match.YoutubeUrl" target="_blank" rel="noopener noreferrer">
+                            <Icon Name="play" Size="16" /> Wideo
+                        </a>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="detail-grid">
+            <section class="panel">
+                <div class="panel-head">
+                    <h2>Składniki</h2>
+                    <span class="pill @(_match.IsComplete ? "green" : "mustard")">
+                        @_match.MatchedIngredients.Count / @_match.TotalIngredients
+                    </span>
+                </div>
+                <div class="panel-body">
+                    <div class="ingredient-checklist">
+                        @for (var i = 0; i < _match.RequiredIngredients.Count; i++)
+                        {
+                            var ingredient = _match.RequiredIngredients[i];
+                            var measure = i < _match.RequiredMeasures.Count ? _match.RequiredMeasures[i] : string.Empty;
+                            var matched = _matched.Contains(ingredient);
+                            var justAdded = _addedNames.Contains(ingredient);
+
+                            <div class="check-row @(matched || justAdded ? "" : "missing")">
+                                <span class="check-indicator">
+                                    <Icon Name="@(matched || justAdded ? "check" : "minus")" Size="13" StrokeWidth="2.4" />
+                                </span>
+                                <span class="check-name">@ingredient</span>
+                                @if (!string.IsNullOrWhiteSpace(measure))
+                                {
+                                    <span class="check-measure">@measure</span>
+                                }
+                                @if (!matched && !justAdded)
+                                {
+                                    <button type="button" class="icon-button sm" title="Dodaj do listy zakupów"
+                                            aria-label="Dodaj @ingredient do listy zakupów"
+                                            disabled="@_addingSingle"
+                                            @onclick="() => AddSingleAsync(ingredient, measure)">
+                                        <Icon Name="plus" Size="15" />
+                                    </button>
+                                }
+                                else if (justAdded)
+                                {
+                                    <span class="pill green" style="font-size:.6rem">na liście</span>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            </section>
+
+            <section class="panel">
+                <div class="panel-head">
+                    <h2>Przygotowanie</h2>
+                </div>
+                <div class="panel-body">
+                    @if (Steps.Count == 0)
+                    {
+                        <p class="muted" style="font-size:.85rem">Ten przepis nie ma zapisanych instrukcji.</p>
+                    }
+                    else
+                    {
+                        <div class="instructions">
+                            @for (var i = 0; i < Steps.Count; i++)
+                            {
+                                <div class="instruction-step">
+                                    <span class="step-number">@(i + 1)</span>
+                                    <p>@Steps[i]</p>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </section>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public string Id { get; set; } = string.Empty;
+
+    [Inject] private RecipeSearchService Search { get; set; } = default!;
+    [Inject] private RecipeShoppingService RecipeShopping { get; set; } = default!;
+    [Inject] private ToastService Toasts { get; set; } = default!;
+
+    private RecipeMatch? _match;
+    private HashSet<string> _matched = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _addedNames = new(StringComparer.OrdinalIgnoreCase);
+    private List<string> Steps = new();
+    private bool _loading = true;
+    private bool _addingAll;
+    private bool _addingSingle;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _loading = true;
+        _match = null;
+
+        try
+        {
+            var (match, _) = await Search.GetRecipeAsync(Id);
+            _match = match;
+
+            if (match is not null)
+            {
+                _matched = new HashSet<string>(match.MatchedIngredients, StringComparer.OrdinalIgnoreCase);
+                Steps = SplitSteps(match.Instructions);
+            }
+        }
+        catch (Exception ex)
+        {
+            Toasts.Error("Nie udało się wczytać przepisu: " + ex.Message);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task AddAllMissingAsync()
+    {
+        if (_match is null || _addingAll) return;
+
+        _addingAll = true;
+        try
+        {
+            var count = await RecipeShopping.AddMissingAsync(_match);
+            Toasts.Success($"Dodano {count} braków do listy zakupów.");
+            _match.MissingIngredients.ForEach(i => _addedNames.Add(i));
+        }
+        catch (Exception ex)
+        {
+            Toasts.Error(ex.Message);
+        }
+        finally
+        {
+            _addingAll = false;
+        }
+    }
+
+    private async Task AddSingleAsync(string ingredient, string measure)
+    {
+        if (_match is null || _addingSingle) return;
+
+        _addingSingle = true;
+        try
+        {
+            var polish = await RecipeShopping.AddOneAsync(ingredient, measure, _match.Name);
+            _addedNames.Add(ingredient);
+            Toasts.Success($"Dodano „{polish}” do listy zakupów.");
+        }
+        catch (Exception ex)
+        {
+            Toasts.Error(ex.Message);
+        }
+        finally
+        {
+            _addingSingle = false;
+        }
+    }
+
+    private static List<string> SplitSteps(string instructions)
+    {
+        if (string.IsNullOrWhiteSpace(instructions)) return new List<string>();
+
+        return instructions
+            .Replace("\r\n", "\n")
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(line => System.Text.RegularExpressions.Regex.Replace(
+                line,
+                @"^(step\s*\d+\s*[:.)-]?\s*|\d+\s*[.)]\s*)",
+                string.Empty,
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase).Trim())
+            .Where(line => line.Length > 0)
+            .ToList();
+    }
+
+    public void Dispose()
+    {
+    }
+}

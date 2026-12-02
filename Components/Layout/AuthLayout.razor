@@ -1,0 +1,36 @@
+@inherits LayoutComponentBase
+
+<div class="auth-shell">
+    <section class="auth-art">
+        <a class="brand light" href="">
+            <span class="brand-mark">
+                <Icon Name="pantry" Size="26" StrokeWidth="1.7" />
+            </span>
+            <span class="brand-text">
+                <strong>Spiżarnia</strong>
+                <small>Twoja kuchnia pod ręką</small>
+            </span>
+        </a>
+
+        <div class="auth-copy">
+            <span class="eyebrow">Wirtualna spiżarnia</span>
+            <h1>Więcej gotowania.<br />Mniej marnowania.</h1>
+            <p>Śledź, co masz w kuchni, i znajduj przepisy, które możesz zrobić już teraz — także te, którym brakuje tylko jednego składnika.</p>
+        </div>
+
+        <ul class="auth-features">
+            <li><Icon Name="pantry" Size="19" /> Spiżarnia, lodówka i zamrażarka w jednym miejscu</li>
+            <li><Icon Name="book" Size="19" /> Przepisy dopasowane do tego, co masz</li>
+            <li><Icon Name="basket" Size="19" /> Brakujące składniki trafiają do listy zakupów</li>
+        </ul>
+
+        <p class="auth-foot">Dostęp prywatny przez Tailscale · dane zostają na Twoim serwerze</p>
+    </section>
+
+    <main class="auth-main">
+        @Body
+    </main>
+</div>
+
+<ToastHost />
+<ConfirmHost />

@@ -1,0 +1,15 @@
+.git
+.gitignore
+.vs
+.vscode
+.idea
+bin
+obj
+publish
+Data/*.db
+Data/*.db-shm
+Data/*.db-wal
+App_Data
+**/appsettings.Local.json
+**/*.user
+.DS_Store

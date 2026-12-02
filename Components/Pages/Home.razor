@@ -1,0 +1,351 @@
+﻿@page "/"
+@attribute [Authorize]
+
+<PageTitle>Spiżarnia</PageTitle>
+
+<div class="page">
+    <header class="page-head">
+        <div>
+            <span class="eyebrow">Twoja kuchnia</span>
+            <h1>Spiżarnia</h1>
+            <p class="page-sub">@Subtitle</p>
+        </div>
+        <div class="head-action">
+            <button type="button" class="button primary" @onclick="OpenAdd">
+                <Icon Name="plus" Size="18" />
+                Dodaj produkt
+            </button>
+        </div>
+    </header>
+
+    <div class="stat-strip">
+        <button type="button" class="stat @(_filter == "all" ? "selected" : "")" @onclick='() => SetFilter("all")' aria-pressed="@(_filter == "all")">
+            <span class="stat-icon"><Icon Name="pantry" Size="18" /></span>
+            <span class="stat-copy">
+                <span class="stat-value">@_stats.Total</span>
+                <span class="stat-label">Wszystkie</span>
+            </span>
+        </button>
+        <button type="button" class="stat mustard @(_filter == "use" ? "selected" : "")" @onclick='() => SetFilter("use")' aria-pressed="@(_filter == "use")">
+            <span class="stat-icon"><Icon Name="clock" Size="18" /></span>
+            <span class="stat-copy">
+                <span class="stat-value">@_stats.ExpiringSoon</span>
+                <span class="stat-label">Do zużycia</span>
+            </span>
+        </button>
+        <button type="button" class="stat danger @(_filter == "expired" ? "selected" : "")" @onclick='() => SetFilter("expired")' aria-pressed="@(_filter == "expired")">
+            <span class="stat-icon"><Icon Name="alert" Size="18" /></span>
+            <span class="stat-copy">
+                <span class="stat-value">@_stats.Expired</span>
+                <span class="stat-label">Po terminie</span>
+            </span>
+        </button>
+    </div>
+
+    <div class="toolbar">
+        <div class="search-field">
+            <span class="search-icon"><Icon Name="search" Size="18" /></span>
+            <input type="search"
+                   placeholder="Szukaj produktu, kategorii…"
+                   @bind="_search"
+                   @bind:event="oninput"
+                   aria-label="Szukaj w spiżarni" />
+            @if (!string.IsNullOrWhiteSpace(_search))
+            {
+                <button type="button" class="icon-button sm clear-search" @onclick="ClearSearch" aria-label="Wyczyść wyszukiwanie">
+                    <Icon Name="x" Size="16" />
+                </button>
+            }
+        </div>
+    </div>
+
+    <div class="chip-row mb-3">
+        @foreach (var chip in Filters)
+        {
+            <button type="button" class="chip @(_filter == chip.Key ? "active" : "")" @onclick="() => SetFilter(chip.Key)">
+                @chip.Label
+                <span class="count">@ChipCount(chip.Key)</span>
+            </button>
+        }
+    </div>
+
+    @if (_loading)
+    {
+        <div class="pantry-grid">
+            @for (var i = 0; i < 6; i++)
+            {
+                <div class="skeleton" style="height:138px"></div>
+            }
+        </div>
+    }
+    else if (_items.Count == 0)
+    {
+        <EmptyState IconName="pantry"
+                    Title="Twoja spiżarnia jest pusta"
+                    Text="Dodaj pierwszy produkt, a aplikacja podpowie, co możesz z niego ugotować.">
+            <Action>
+                <button type="button" class="button primary" @onclick="OpenAdd">
+                    <Icon Name="plus" Size="18" />
+                    Dodaj pierwszy produkt
+                </button>
+            </Action>
+        </EmptyState>
+    }
+    else if (!VisibleItems.Any())
+    {
+        <EmptyState IconName="search"
+                    Title="Brak wyników"
+                    Text="Nie znaleźliśmy produktów dla tego filtra. Spróbuj innej frazy albo pokaż wszystko.">
+            <Action>
+                <button type="button" class="button ghost" @onclick="ResetFilters">Pokaż wszystkie</button>
+            </Action>
+        </EmptyState>
+    }
+    else
+    {
+        <div class="pantry-grid">
+            @foreach (var item in VisibleItems)
+            {
+                <article class="ingredient-card"
+                         @onclick="() => Edit(item)"
+                         @onkeydown="e => OnCardKey(e, item)"
+                         tabindex="0"
+                         role="button"
+                         aria-label="@($"Edytuj {item.Name}")">
+                    <div class="ingredient-top">
+                        <span class="ingredient-icon @item.Location.ToString().ToLowerInvariant()">
+                            <Icon Name="@item.Location.ToIcon()" Size="21" />
+                        </span>
+                        <div class="ingredient-main">
+                            <div class="flex items-center justify-between gap-2">
+                                <h3 class="ingredient-name">@item.Name</h3>
+                                <span class="ingredient-qty">@item.QuantityText</span>
+                            </div>
+                            <div class="ingredient-sub">
+                                <StorageBadge Location="item.Location" />
+                                @if (item.Category is not null)
+                                {
+                                    <span>·</span>
+                                    <span>@item.Category.Name</span>
+                                }
+                            </div>
+                        </div>
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(item.Notes))
+                    {
+                        <p class="ingredient-note">@item.Notes</p>
+                    }
+
+                    <div class="ingredient-meta">
+                        <div class="ingredient-side">
+                            <ExpiryBadge ExpirationDate="item.ExpirationDate" />
+                            <span class="ingredient-expiry-date">@item.ExpirationDate.ToString("dd.MM.yyyy")</span>
+                        </div>
+                        <div class="ingredient-actions">
+                            <button type="button" class="icon-button sm" title="Edytuj" aria-label="Edytuj @item.Name"
+                                    @onclick:stopPropagation="true" @onclick="() => Edit(item)">
+                                <Icon Name="edit" Size="17" />
+                            </button>
+                            <button type="button" class="icon-button sm danger" title="Usuń" aria-label="Usuń @item.Name"
+                                    @onclick:stopPropagation="true" @onclick="() => DeleteAsync(item)">
+                                <Icon Name="trash" Size="17" />
+                            </button>
+                        </div>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</div>
+
+@if (_showSheet)
+{
+    <IngredientSheet Item="_editing"
+                     Categories="_categories"
+                     OnClose="CloseSheet"
+                     OnSaved="HandleSaved" />
+}
+
+@code {
+    [Inject] private PantryService Pantry { get; set; } = default!;
+    [Inject] private ToastService Toasts { get; set; } = default!;
+    [Inject] private DialogService Dialogs { get; set; } = default!;
+
+    private List<Ingredient> _items = new();
+    private List<Category> _categories = new();
+    private PantryStats _stats = new(0, 0, 0, 0, 0, 0);
+    private string _search = string.Empty;
+    private string _filter = "all";
+    private bool _loading = true;
+    private bool _showSheet;
+    private Ingredient? _editing;
+
+    private static readonly (string Key, string Label)[] Filters =
+    [
+        ("all", "Wszystko"),
+        ("use", "Do zużycia"),
+        ("expired", "Po terminie"),
+        ("pantry", "Spiżarnia"),
+        ("fridge", "Lodówka"),
+        ("freezer", "Zamrażarka")
+    ];
+
+    private IEnumerable<Ingredient> VisibleItems
+    {
+        get
+        {
+            IEnumerable<Ingredient> query = _items;
+
+            query = _filter switch
+            {
+                "use" => query.Where(i => i.DaysLeft <= 3),
+                "expired" => query.Where(i => i.IsExpired),
+                "pantry" => query.Where(i => i.Location == StorageLocation.Pantry),
+                "fridge" => query.Where(i => i.Location == StorageLocation.Fridge),
+                "freezer" => query.Where(i => i.Location == StorageLocation.Freezer),
+                _ => query
+            };
+
+            var term = _search.Trim();
+            if (term.Length > 0)
+            {
+                query = query.Where(i =>
+                    i.Name.Contains(term, StringComparison.CurrentCultureIgnoreCase)
+                    || (i.Category?.Name.Contains(term, StringComparison.CurrentCultureIgnoreCase) ?? false)
+                    || i.Notes.Contains(term, StringComparison.CurrentCultureIgnoreCase));
+            }
+
+            return query;
+        }
+    }
+
+    private string Subtitle
+    {
+        get
+        {
+            if (_loading) return "Wczytuję Twoją kuchnię…";
+            if (_items.Count == 0) return "Twoja kuchnia czeka na pierwszy produkt.";
+            var use = _items.Count(i => i.DaysLeft <= 3);
+            var text = $"{Products(_items.Count)} w kuchni";
+            return use > 0 ? $"{text} · {use} do zużycia" : $"{text} · wszystko świeże";
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            var itemsTask = Pantry.GetAllAsync();
+            var statsTask = Pantry.GetStatsAsync();
+            var categoriesTask = Pantry.GetCategoriesAsync();
+            await Task.WhenAll(itemsTask, statsTask, categoriesTask);
+
+            _items = await itemsTask;
+            _stats = await statsTask;
+            _categories = await categoriesTask;
+        }
+        catch (Exception ex)
+        {
+            Toasts.Error("Nie udało się wczytać spiżarni: " + ex.Message);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private int ChipCount(string key) => key switch
+    {
+        "use" => _items.Count(i => i.DaysLeft <= 3),
+        "expired" => _items.Count(i => i.IsExpired),
+        "pantry" => _items.Count(i => i.Location == StorageLocation.Pantry),
+        "fridge" => _items.Count(i => i.Location == StorageLocation.Fridge),
+        "freezer" => _items.Count(i => i.Location == StorageLocation.Freezer),
+        _ => _items.Count
+    };
+
+    private void SetFilter(string filter)
+    {
+        _filter = filter;
+    }
+
+    private void ClearSearch()
+    {
+        _search = string.Empty;
+    }
+
+    private void ResetFilters()
+    {
+        _search = string.Empty;
+        _filter = "all";
+    }
+
+    private void OpenAdd()
+    {
+        _editing = null;
+        _showSheet = true;
+    }
+
+    private void Edit(Ingredient item)
+    {
+        _editing = item;
+        _showSheet = true;
+    }
+
+    private void CloseSheet()
+    {
+        _showSheet = false;
+        _editing = null;
+    }
+
+    private async Task HandleSaved()
+    {
+        _showSheet = false;
+        _editing = null;
+        await LoadAsync();
+    }
+
+    private async Task DeleteAsync(Ingredient item)
+    {
+        var confirmed = await Dialogs.ConfirmAsync(
+            "Usunąć produkt?",
+            $"„{item.Name}” zniknie ze spiżarni. Tej operacji nie można cofnąć.",
+            "Usuń",
+            "Zostaw",
+            danger: true);
+
+        if (!confirmed) return;
+
+        try
+        {
+            await Pantry.DeleteAsync(item.Id);
+            Toasts.Success("Produkt usunięty.");
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            Toasts.Error(ex.Message);
+        }
+    }
+
+    private void OnCardKey(KeyboardEventArgs e, Ingredient item)
+    {
+        if (e.Key == "Enter" || e.Key == " ")
+        {
+            Edit(item);
+        }
+    }
+
+    private static string Products(int count) => count switch
+    {
+        1 => "1 produkt",
+        >= 2 and <= 4 => $"{count} produkty",
+        _ => $"{count} produktów"
+    };
+}

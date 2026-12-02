@@ -1,0 +1,22 @@
+@{
+    var today = DateOnly.FromDateTime(DateTime.Today);
+    var days = ExpirationDate.DayNumber - today.DayNumber;
+    var state = days < 0 ? "expired" : days <= 1 ? "urgent" : days <= 3 ? "urgent" : days <= 7 ? "soon" : "fresh";
+    var label = days switch
+    {
+        < 0 => days == -1 ? "Po terminie" : $"{Math.Abs(days)} dni po terminie",
+        0 => "Dziś mija",
+        1 => "Jutro",
+        _ => $"Za {days} dni"
+    };
+}
+
+<span class="expiry-badge @state @Class" title="@ExpirationDate.ToString("dd.MM.yyyy")">
+    <Icon Name="clock" Size="14" StrokeWidth="2" />
+    <span>@label</span>
+</span>
+
+@code {
+    [Parameter, EditorRequired] public DateOnly ExpirationDate { get; set; }
+    [Parameter] public string Class { get; set; } = string.Empty;
+}

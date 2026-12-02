@@ -1,0 +1,59 @@
+@if (Open)
+{
+    <div class="sheet-backdrop" @onclick="HandleBackdropClick">
+        <section class="sheet @SizeClass" role="dialog" aria-modal="true" aria-labelledby="sheet-title" @onclick:stopPropagation="true">
+            <header class="sheet-head">
+                <div class="sheet-title-wrap">
+                    @if (!string.IsNullOrWhiteSpace(Eyebrow))
+                    {
+                        <span class="eyebrow">@Eyebrow</span>
+                    }
+                    <h2 id="sheet-title">@Title</h2>
+                    @if (!string.IsNullOrWhiteSpace(Subtitle))
+                    {
+                        <p class="sheet-subtitle">@Subtitle</p>
+                    }
+                </div>
+                <button type="button" class="icon-button sheet-close" aria-label="Zamknij" @onclick="OnClose">
+                    <Icon Name="x" Size="20" />
+                </button>
+            </header>
+
+            <div class="sheet-body">
+                @ChildContent
+            </div>
+
+            @if (Footer is not null)
+            {
+                <footer class="sheet-footer">
+                    @Footer
+                </footer>
+            }
+        </section>
+    </div>
+}
+
+@code {
+    [Parameter] public bool Open { get; set; } = true;
+    [Parameter] public string Title { get; set; } = string.Empty;
+    [Parameter] public string? Subtitle { get; set; }
+    [Parameter] public string? Eyebrow { get; set; }
+    [Parameter] public string Size { get; set; } = "md";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? Footer { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public bool CloseOnBackdrop { get; set; } = true;
+
+    private string SizeClass => Size switch
+    {
+        "sm" => "sheet-sm",
+        "lg" => "sheet-lg",
+        "xl" => "sheet-xl",
+        _ => "sheet-md"
+    };
+
+    private async Task HandleBackdropClick()
+    {
+        if (CloseOnBackdrop) await OnClose.InvokeAsync();
+    }
+}

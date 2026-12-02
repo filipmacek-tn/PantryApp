@@ -1,0 +1,28 @@
+@if (!string.IsNullOrWhiteSpace(Title) || !string.IsNullOrWhiteSpace(Text) || Action is not null)
+{
+    <div class="empty-state @Class">
+        <div class="empty-illustration">
+            <Icon Name="@IconName" Size="34" StrokeWidth="1.5" />
+        </div>
+        @if (!string.IsNullOrWhiteSpace(Title))
+        {
+            <h3>@Title</h3>
+        }
+        @if (!string.IsNullOrWhiteSpace(Text))
+        {
+            <p>@Text</p>
+        }
+        @if (Action is not null)
+        {
+            <div class="empty-action">@Action</div>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public string IconName { get; set; } = "basket";
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public string? Text { get; set; }
+    [Parameter] public string Class { get; set; } = string.Empty;
+    [Parameter] public RenderFragment? Action { get; set; }
+}

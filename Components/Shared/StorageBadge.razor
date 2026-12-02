@@ -1,0 +1,10 @@
+@using PantryWeb.Models
+
+<span class="storage-badge @Location.ToString().ToLowerInvariant()">
+    <Icon Name="@Location.ToIcon()" Size="16" StrokeWidth="1.9" />
+    <span>@Location.ToPolish()</span>
+</span>
+
+@code {
+    [Parameter, EditorRequired] public StorageLocation Location { get; set; }
+}

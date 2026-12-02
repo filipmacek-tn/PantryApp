@@ -1,0 +1,121 @@
+﻿@inherits LayoutComponentBase
+
+<div class="app-shell">
+    <aside class="sidebar">
+        <a class="brand" href="">
+            <span class="brand-mark">
+                <Icon Name="pantry" Size="26" StrokeWidth="1.7" />
+            </span>
+            <span class="brand-text">
+                <strong>Spiżarnia</strong>
+                <small>Twoja kuchnia pod ręką</small>
+            </span>
+        </a>
+
+        <nav class="side-nav" aria-label="Nawigacja główna">
+            <NavLink class="side-link" href="" Match="NavLinkMatch.All">
+                <Icon Name="pantry" Size="21" />
+                <span>Spiżarnia</span>
+            </NavLink>
+            <NavLink class="side-link" href="zakupy">
+                <Icon Name="basket" Size="21" />
+                <span>Zakupy</span>
+            </NavLink>
+            <NavLink class="side-link" href="przepisy">
+                <Icon Name="book" Size="21" />
+                <span>Przepisy</span>
+            </NavLink>
+            <NavLink class="side-link" href="ustawienia">
+                <Icon Name="settings" Size="21" />
+                <span>Ustawienia</span>
+            </NavLink>
+        </nav>
+
+        <div class="sidebar-note">
+            <Icon Name="leaf" Size="18" />
+            <p>Mniej marnowania, więcej gotowania.</p>
+        </div>
+
+        <AuthorizeView>
+            <Authorized>
+                <div class="sidebar-user">
+                    <a class="user-avatar" href="konto" aria-label="Twoje konto">@Initial(context.User.Identity?.Name)</a>
+                    <div class="user-meta">
+                        <span class="user-name">@DisplayName(context.User.Identity?.Name)</span>
+                        <a href="konto">Ustawienia konta</a>
+                    </div>
+                    <form action="Account/Logout" method="post" class="logout-form">
+                        <AntiforgeryToken />
+                        <input type="hidden" name="ReturnUrl" value="" />
+                        <button type="submit" class="icon-button" title="Wyloguj się" aria-label="Wyloguj się">
+                            <Icon Name="logout" Size="19" />
+                        </button>
+                    </form>
+                </div>
+            </Authorized>
+        </AuthorizeView>
+    </aside>
+
+    <div class="app-body">
+        <header class="mobile-topbar">
+            <a class="brand compact" href="">
+                <span class="brand-mark">
+                    <Icon Name="pantry" Size="21" StrokeWidth="1.7" />
+                </span>
+                <span class="brand-text"><strong>Spiżarnia</strong></span>
+            </a>
+            <AuthorizeView>
+                <Authorized>
+                    <a class="user-avatar small" href="konto" aria-label="Twoje konto">@Initial(context.User.Identity?.Name)</a>
+                </Authorized>
+            </AuthorizeView>
+        </header>
+
+        <main class="app-main">
+            @Body
+        </main>
+    </div>
+
+    <nav class="tabbar" aria-label="Nawigacja główna">
+        <NavLink class="tab-link" href="" Match="NavLinkMatch.All">
+            <Icon Name="pantry" Size="23" />
+            <span>Spiżarnia</span>
+        </NavLink>
+        <NavLink class="tab-link" href="zakupy">
+            <Icon Name="basket" Size="23" />
+            <span>Zakupy</span>
+        </NavLink>
+        <NavLink class="tab-link" href="przepisy">
+            <Icon Name="book" Size="23" />
+            <span>Przepisy</span>
+        </NavLink>
+        <NavLink class="tab-link" href="ustawienia">
+            <Icon Name="settings" Size="23" />
+            <span>Ustawienia</span>
+        </NavLink>
+    </nav>
+</div>
+
+<ToastHost />
+<ConfirmHost />
+
+<div id="blazor-error-ui" data-nosnippet>
+    Coś poszło nie tak.
+    <a href="." class="reload">Odśwież</a>
+    <span class="dismiss">✕</span>
+</div>
+
+@code {
+    private static string DisplayName(string? email)
+    {
+        if (string.IsNullOrWhiteSpace(email)) return "Konto";
+        var name = email.Split('@')[0];
+        return name.Length == 0 ? email : char.ToUpperInvariant(name[0]) + name[1..];
+    }
+
+    private static string Initial(string? email)
+    {
+        var name = DisplayName(email);
+        return name.Length == 0 ? "?" : name[..1].ToUpperInvariant();
+    }
+}

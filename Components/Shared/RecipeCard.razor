@@ -1,0 +1,97 @@
+@using PantryWeb.Services
+
+<article class="recipe-card">
+    <a class="recipe-image" href="@($"/przepisy/{Match.IdMeal}")" aria-label="Zobacz przepis: @Match.Name">
+        @if (!string.IsNullOrWhiteSpace(Match.ThumbnailUrl))
+        {
+            <img src="@Match.ThumbnailUrl" alt="@Match.Name" loading="lazy" />
+        }
+        else
+        {
+            <span class="recipe-image-fallback"><Icon Name="chef-hat" Size="40" /></span>
+        }
+        <span class="recipe-badges">
+            <span class="recipe-badge @(Match.IsComplete ? "" : "almost")">
+                <Icon Name="@(Match.IsComplete ? "check-circle" : "basket")" Size="12" StrokeWidth="2.2" />
+                @(Match.IsComplete ? "Masz wszystko" : $"Brakuje {Match.MissingIngredients.Count}")
+            </span>
+            <span class="recipe-badge">@Match.CoveragePercent%</span>
+        </span>
+    </a>
+
+    <div class="recipe-body">
+        <div class="recipe-meta">
+            @if (!string.IsNullOrWhiteSpace(Match.Category))
+            {
+                <span>@Match.Category</span>
+            }
+            @if (!string.IsNullOrWhiteSpace(Match.Category) && !string.IsNullOrWhiteSpace(Match.Area))
+            {
+                <span class="dot"></span>
+            }
+            @if (!string.IsNullOrWhiteSpace(Match.Area))
+            {
+                <span>@Match.Area</span>
+            }
+        </div>
+
+        <h3 class="recipe-title">
+            <a href="@($"/przepisy/{Match.IdMeal}")">@Match.Name</a>
+        </h3>
+
+        @if (!Match.IsComplete)
+        {
+            <div class="recipe-missing">
+                @foreach (var missing in Match.MissingIngredients.Take(3))
+                {
+                    <span class="pill terracotta">@missing</span>
+                }
+                @if (Match.MissingIngredients.Count > 3)
+                {
+                    <span class="pill neutral">+@(Match.MissingIngredients.Count - 3)</span>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="recipe-missing">
+                <span class="pill green">Wszystkie składniki w spiżarni</span>
+            </div>
+        }
+
+        <div class="recipe-foot">
+            <span class="recipe-coverage">@Match.MatchedIngredients.Count z @Match.TotalIngredients składników</span>
+            <div class="flex items-center gap-1">
+                <a class="button ghost sm" href="@($"/przepisy/{Match.IdMeal}")">Zobacz</a>
+                @if (!Match.IsComplete)
+                {
+                    <button type="button"
+                            class="button soft sm"
+                            disabled="@Adding"
+                            @onclick="() => OnAddMissing.InvokeAsync(Match)">
+                        @if (Adding)
+                        {
+                            <span class="spinner" style="width:12px;height:12px;border-width:1.5px"></span>
+                        }
+                        else if (Added)
+                        {
+                            <Icon Name="check" Size="13" />
+                        }
+                        else
+                        {
+                            <Icon Name="plus" Size="13" />
+                        }
+                        @(Added ? "Dodano" : "Dodaj braki")
+                    </button>
+                }
+            </div>
+        </div>
+    </div>
+</article>
+
+@code {
+    [Parameter, EditorRequired] public RecipeMatch Match { get; set; } = default!;
+    [Parameter] public bool Adding { get; set; }
+    [Parameter] public bool Added { get; set; }
+    [Parameter] public EventCallback<RecipeMatch> OnAddMissing { get; set; }
+}

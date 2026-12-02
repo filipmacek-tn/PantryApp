@@ -1,0 +1,189 @@
+﻿@page "/Account/Register"
+
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@using PantryWeb.Data
+
+@inject UserManager<ApplicationUser> UserManager
+@inject IUserStore<ApplicationUser> UserStore
+@inject SignInManager<ApplicationUser> SignInManager
+@inject ILogger<Register> Logger
+@inject IdentityRedirectManager RedirectManager
+
+<PageTitle>@(Blocked ? "Rejestracja zamknięta" : _authenticated ? "Dodaj domownika" : "Utwórz konto") — Spiżarnia</PageTitle>
+
+@if (Blocked)
+{
+    <div class="auth-card">
+        <div class="auth-card-head">
+            <span class="eyebrow">Dostęp prywatny</span>
+            <h1>Rejestracja zamknięta</h1>
+            <p>Konto w tej spiżarni zostało już utworzone. Zaloguj się, aby korzystać ze wspólnych danych.</p>
+        </div>
+        <a class="button primary block lg" href="/Account/Login">Przejdź do logowania</a>
+    </div>
+}
+else
+{
+    <div class="auth-card">
+        <div class="auth-card-head">
+            <span class="eyebrow">@(_authenticated ? "Wspólne gospodarstwo" : "Pierwsze uruchomienie")</span>
+            <h1>@(_authenticated ? "Dodaj domownika" : "Utwórz konto")</h1>
+            <p>
+                @(_authenticated
+                    ? "Nowe konto będzie miało dostęp do tej samej spiżarni i listy zakupów."
+                    : "Jeden dom, jedna spiżarnia. Utwórz konto, aby zacząć.")
+            </p>
+        </div>
+
+        @if (Message is not null)
+        {
+            <div class="auth-validation" role="alert">@Message</div>
+        }
+
+        <EditForm Model="Input" method="post" OnValidSubmit="RegisterUser" FormName="register" class="auth-form">
+            <DataAnnotationsValidator />
+            <ValidationSummary class="validation-errors" role="alert" />
+
+            <div class="field">
+                <label for="Input.Email">Adres e-mail</label>
+                <InputText @bind-Value="Input.Email" id="Input.Email" type="email" autocomplete="username" aria-required="true" placeholder="ty@przyklad.pl" />
+                <ValidationMessage For="() => Input.Email" class="field-error" />
+            </div>
+
+            <div class="field">
+                <label for="Input.Password">Hasło</label>
+                <InputText @bind-Value="Input.Password" id="Input.Password" type="password" autocomplete="new-password" aria-required="true" placeholder="Co najmniej 8 znaków" />
+                <ValidationMessage For="() => Input.Password" class="field-error" />
+                <span class="field-hint">Minimum 8 znaków. Nie musi zawierać znaków specjalnych.</span>
+            </div>
+
+            <div class="field">
+                <label for="Input.ConfirmPassword">Powtórz hasło</label>
+                <InputText @bind-Value="Input.ConfirmPassword" id="Input.ConfirmPassword" type="password" autocomplete="new-password" aria-required="true" placeholder="Powtórz hasło" />
+                <ValidationMessage For="() => Input.ConfirmPassword" class="field-error" />
+            </div>
+
+            <button type="submit" class="button primary block lg">
+                @(_authenticated ? "Dodaj domownika" : "Utwórz konto")
+            </button>
+        </EditForm>
+
+        <div class="auth-links">
+            @if (_authenticated)
+            {
+                <span>Wróć bez dodawania konta.</span>
+                <a href="/konto">Twoje konto</a>
+            }
+            else
+            {
+                <span>Masz już konto?</span>
+                <a href="@(ReturnUrl is null ? "Account/Login" : $"Account/Login?ReturnUrl={Uri.EscapeDataString(ReturnUrl)}")">Zaloguj się</a>
+            }
+        </div>
+    </div>
+}
+
+<div class="auth-note">
+    <Icon Name="lock" Size="14" />
+    Dostęp prywatny. Dane zostają na Twoim serwerze.
+</div>
+
+@code {
+    private IEnumerable<IdentityError>? identityErrors;
+    private bool _hasUsers;
+    private bool _authenticated;
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromForm]
+    private InputModel Input { get; set; } = default!;
+
+    [SupplyParameterFromQuery]
+    private string? ReturnUrl { get; set; }
+
+    private bool Blocked => _hasUsers && !_authenticated;
+
+    private string? Message => identityErrors is null
+        ? null
+        : $"Nie udało się utworzyć konta: {string.Join(" ", identityErrors.Select(error => error.Description))}";
+
+    protected override async Task OnInitializedAsync()
+    {
+        Input ??= new();
+        _authenticated = HttpContext.User.Identity?.IsAuthenticated == true;
+        _hasUsers = await UserManager.Users.AnyAsync();
+    }
+
+    public async Task RegisterUser(EditContext editContext)
+    {
+        if (Blocked)
+        {
+            return;
+        }
+
+        var user = CreateUser();
+
+        await UserStore.SetUserNameAsync(user, Input.Email, CancellationToken.None);
+        var emailStore = GetEmailStore();
+        await emailStore.SetEmailAsync(user, Input.Email, CancellationToken.None);
+        var result = await UserManager.CreateAsync(user, Input.Password);
+
+        if (!result.Succeeded)
+        {
+            identityErrors = result.Errors;
+            return;
+        }
+
+        Logger.LogInformation("User created a new account with password.");
+
+        if (_authenticated)
+        {
+            RedirectManager.RedirectTo("konto", new() { ["added"] = "1" });
+            return;
+        }
+
+        await SignInManager.SignInAsync(user, isPersistent: false);
+        RedirectManager.RedirectTo(ReturnUrl);
+    }
+
+    private ApplicationUser CreateUser()
+    {
+        try
+        {
+            return Activator.CreateInstance<ApplicationUser>();
+        }
+        catch
+        {
+            throw new InvalidOperationException($"Can't create an instance of '{nameof(ApplicationUser)}'. " +
+                $"Ensure that '{nameof(ApplicationUser)}' is not an abstract class and has a parameterless constructor.");
+        }
+    }
+
+    private IUserEmailStore<ApplicationUser> GetEmailStore()
+    {
+        if (!UserManager.SupportsUserEmail)
+        {
+            throw new NotSupportedException("The default UI requires a user store with email support.");
+        }
+        return (IUserEmailStore<ApplicationUser>)UserStore;
+    }
+
+    private sealed class InputModel
+    {
+        [Required(ErrorMessage = "Podaj adres e-mail.")]
+        [EmailAddress(ErrorMessage = "Podaj poprawny adres e-mail.")]
+        public string Email { get; set; } = "";
+
+        [Required(ErrorMessage = "Podaj hasło.")]
+        [StringLength(100, ErrorMessage = "Hasło musi mieć od {2} do {1} znaków.", MinimumLength = 8)]
+        [DataType(DataType.Password)]
+        public string Password { get; set; } = "";
+
+        [DataType(DataType.Password)]
+        [Compare("Password", ErrorMessage = "Hasła nie są identyczne.")]
+        public string ConfirmPassword { get; set; } = "";
+    }
+}

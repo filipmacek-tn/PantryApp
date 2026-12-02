@@ -1,0 +1,124 @@
+﻿@page "/Account/Login"
+
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Identity
+@using PantryWeb.Data
+
+@inject UserManager<ApplicationUser> UserManager
+@inject SignInManager<ApplicationUser> SignInManager
+@inject ILogger<Login> Logger
+@inject NavigationManager NavigationManager
+@inject IdentityRedirectManager RedirectManager
+
+<PageTitle>Zaloguj się — Spiżarnia</PageTitle>
+
+<div class="auth-card">
+    <div class="auth-card-head">
+        <span class="eyebrow">Witaj ponownie</span>
+        <h1>Zaloguj się</h1>
+        <p>Twoja spiżarnia czeka dokładnie tam, gdzie ją zostawiłeś.</p>
+    </div>
+
+    @if (!string.IsNullOrEmpty(errorMessage))
+    {
+        <div class="auth-validation" role="alert">@errorMessage</div>
+    }
+
+    <EditForm EditContext="editContext" method="post" OnSubmit="LoginUser" FormName="login" class="auth-form">
+        <DataAnnotationsValidator />
+        <ValidationSummary class="validation-errors" role="alert" />
+
+        <div class="field">
+            <label for="Input.Email">Adres e-mail</label>
+            <InputText @bind-Value="Input.Email" id="Input.Email" type="email" autocomplete="username" aria-required="true" placeholder="ty@przyklad.pl" />
+            <ValidationMessage For="() => Input.Email" class="field-error" />
+        </div>
+
+        <div class="field">
+            <label for="Input.Password">Hasło</label>
+            <InputText @bind-Value="Input.Password" id="Input.Password" type="password" autocomplete="current-password" aria-required="true" placeholder="Twoje hasło" />
+            <ValidationMessage For="() => Input.Password" class="field-error" />
+        </div>
+
+        <label class="check-line">
+            <InputCheckbox @bind-Value="Input.RememberMe" />
+            <span>Zapamiętaj mnie na tym urządzeniu</span>
+        </label>
+
+        <button type="submit" class="button primary block lg">Zaloguj się</button>
+    </EditForm>
+
+    <div class="auth-links">
+        <span>Nie masz jeszcze konta?</span>
+        <a href="@(NavigationManager.GetUriWithQueryParameters("Account/Register", new Dictionary<string, object?> { ["ReturnUrl"] = ReturnUrl }))">Utwórz konto</a>
+    </div>
+</div>
+
+<div class="auth-note">
+    <Icon Name="lock" Size="14" />
+    Dostęp prywatny. Dane zostają na Twoim serwerze.
+</div>
+
+@code {
+    private string? errorMessage;
+    private EditContext editContext = default!;
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromForm]
+    private InputModel Input { get; set; } = default!;
+
+    [SupplyParameterFromQuery]
+    private string? ReturnUrl { get; set; }
+
+    protected override void OnInitialized()
+    {
+        Input ??= new();
+        editContext = new EditContext(Input);
+    }
+
+    public async Task LoginUser()
+    {
+        if (!editContext.Validate())
+        {
+            return;
+        }
+
+        var result = await SignInManager.PasswordSignInAsync(Input.Email, Input.Password, Input.RememberMe, lockoutOnFailure: false);
+
+        if (result.Succeeded)
+        {
+            Logger.LogInformation("User logged in.");
+            RedirectManager.RedirectTo(ReturnUrl);
+        }
+        else if (result.RequiresTwoFactor)
+        {
+            RedirectManager.RedirectTo(
+                "Account/LoginWith2fa",
+                new() { ["returnUrl"] = ReturnUrl, ["rememberMe"] = Input.RememberMe });
+        }
+        else if (result.IsLockedOut)
+        {
+            Logger.LogWarning("User account locked out.");
+            RedirectManager.RedirectTo("Account/Lockout");
+        }
+        else
+        {
+            errorMessage = "Nieprawidłowy e-mail lub hasło.";
+        }
+    }
+
+    private sealed class InputModel
+    {
+        [Required(ErrorMessage = "Podaj adres e-mail.")]
+        [EmailAddress(ErrorMessage = "Podaj poprawny adres e-mail.")]
+        public string Email { get; set; } = "";
+
+        [Required(ErrorMessage = "Podaj hasło.")]
+        [DataType(DataType.Password)]
+        public string Password { get; set; } = "";
+
+        public bool RememberMe { get; set; }
+    }
+}

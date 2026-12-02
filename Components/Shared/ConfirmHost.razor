@@ -1,0 +1,53 @@
+@implements IDisposable
+@inject DialogService Dialogs
+
+@if (_request is not null)
+{
+    <div class="sheet-backdrop confirm-backdrop" @onclick="() => Dialogs.Resolve(false)">
+        <div class="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" @onclick:stopPropagation="true">
+            <div class="confirm-icon @(_request.Danger ? "danger" : "")">
+                <Icon Name="@(_request.Danger ? "alert" : "info")" Size="26" />
+            </div>
+            <h2 id="confirm-title">@_request.Title</h2>
+            <p>@_request.Message</p>
+            <div class="confirm-actions">
+                <button type="button" class="button ghost" @onclick="() => Dialogs.Resolve(false)">@_request.CancelText</button>
+                <button type="button" class="button @(_request.Danger ? "danger" : "primary")" @onclick="() => Dialogs.Resolve(true)">@_request.ConfirmText</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private ConfirmRequest? _request;
+
+    protected override void OnInitialized()
+    {
+        Dialogs.ShowRequested += OnShow;
+        Dialogs.HideRequested += OnHide;
+    }
+
+    private void OnShow(ConfirmRequest request)
+    {
+        _ = InvokeAsync(() =>
+        {
+            _request = request;
+            StateHasChanged();
+        });
+    }
+
+    private void OnHide()
+    {
+        _ = InvokeAsync(() =>
+        {
+            _request = null;
+            StateHasChanged();
+        });
+    }
+
+    public void Dispose()
+    {
+        Dialogs.ShowRequested -= OnShow;
+        Dialogs.HideRequested -= OnHide;
+    }
+}
