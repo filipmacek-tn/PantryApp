@@ -109,6 +109,8 @@ using (var scope = app.Services.CreateScope())
 }
 
 app.UseForwardedHeaders();
+app.UseAuthentication();
+app.UseAuthorization();
 
 if (app.Environment.IsDevelopment())
 {
@@ -146,6 +148,13 @@ app.MapGet("/api/backup", async (BackupService backup, CancellationToken cancell
         $"spizarnia-kopia-{DateTime.Now:yyyy-MM-dd-HHmm}.json");
 }).RequireAuthorization();
 
-app.MapGet("/health", () => Results.Ok(new { status = "ok", at = DateTime.UtcNow }));
+app.MapGet("/health", (HttpContext context) => Results.Ok(new
+{
+    status = "ok",
+    scheme = context.Request.Scheme,
+    protoHeader = context.Request.Headers["X-Forwarded-Proto"].ToString(),
+    forHeader = context.Request.Headers["X-Forwarded-For"].ToString(),
+    remote = context.Connection.RemoteIpAddress?.ToString()
+}));
 
 app.Run();

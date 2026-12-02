@@ -2030,9 +2030,17 @@ button.stat:hover {
 .page-loading {
     display: grid;
     place-items: center;
-    min-height: 60dvh;
+    min-height: 30dvh;
     font-size: .85rem;
     color: var(--ink-faint);
+}
+
+/* Fallback: hide splash when shell is rendered */
+.app-shell ~ #app-splash,
+.auth-shell ~ #app-splash {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
 }
 
 .skeleton {

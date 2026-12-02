@@ -166,10 +166,6 @@
                                 <span class="shopping-qty">@item.QuantityText</span>
                             }
                             <div class="shopping-actions">
-                                <button type="button" class="icon-button sm" title="Przenieś do spiżarni" aria-label="Przenieś do spiżarni: @item.Name"
-                                        @onclick="() => OpenMove(item)">
-                                    <Icon Name="pantry" Size="17" />
-                                </button>
                                 <button type="button" class="icon-button sm danger" title="Usuń" aria-label="Usuń z listy: @item.Name"
                                         @onclick="() => DeleteAsync(item)">
                                     <Icon Name="trash" Size="16" />
@@ -201,10 +197,6 @@
                                 <span class="shopping-qty">@item.QuantityText</span>
                             }
                             <div class="shopping-actions">
-                                <button type="button" class="icon-button sm" title="Przenieś do spiżarni" aria-label="Przenieś do spiżarni: @item.Name"
-                                        @onclick="() => OpenMove(item)">
-                                    <Icon Name="pantry" Size="17" />
-                                </button>
                                 <button type="button" class="icon-button sm danger" title="Usuń" aria-label="Usuń z listy: @item.Name"
                                         @onclick="() => DeleteAsync(item)">
                                     <Icon Name="trash" Size="16" />
@@ -225,14 +217,6 @@
     </div>
 </div>
 
-@if (_moving is not null)
-{
-    <MoveToPantrySheet Item="_moving"
-                       Categories="_categories"
-                       OnClose="CloseMove"
-                       OnMoved="HandleMoved" />
-}
-
 @code {
     [Inject] private ShoppingService ShoppingList { get; set; } = default!;
     [Inject] private PantryService Pantry { get; set; } = default!;
@@ -250,7 +234,6 @@
     private bool _loading = true;
     private bool _adding;
     private bool _busy;
-    private ShoppingListItem? _moving;
 
     private List<ShoppingListItem> OpenItems => _items.Where(i => !i.IsChecked).ToList();
     private List<ShoppingListItem> CheckedItems => _items.Where(i => i.IsChecked).ToList();
@@ -364,8 +347,25 @@
         _busy = true;
         try
         {
-            await ShoppingList.SetCheckedAsync(item.Id, !item.IsChecked);
-            item.IsChecked = !item.IsChecked;
+            var newChecked = !item.IsChecked;
+            await ShoppingList.SetCheckedAsync(item.Id, newChecked);
+            item.IsChecked = newChecked;
+
+            // Auto-move to pantry when marking as bought
+            if (newChecked)
+            {
+                try
+                {
+                    await ShoppingList.AutoMoveToPantryAsync(item.Id);
+                    Toasts.Success($"„{item.Name}” dodano do spiżarni (domyślnie: spiżarnia, ważność +7 dni).");
+                }
+                catch (Exception ex)
+                {
+                    Toasts.Error($"Oznaczono jako kupione, ale nie udało się przenieść do spiżarni: {ex.Message}");
+                }
+            }
+
+            await LoadAsync();
         }
         catch (Exception ex)
         {
@@ -426,21 +426,5 @@
         {
             Toasts.Error(ex.Message);
         }
-    }
-
-    private void OpenMove(ShoppingListItem item)
-    {
-        _moving = item;
-    }
-
-    private void CloseMove()
-    {
-        _moving = null;
-    }
-
-    private async Task HandleMoved()
-    {
-        _moving = null;
-        await LoadAsync();
     }
 }

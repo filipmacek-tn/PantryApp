@@ -114,6 +114,40 @@ public class ShoppingService(IDbContextFactory<ApplicationDbContext> factory)
         await db.SaveChangesAsync(cancellationToken);
     }
 
+    /// <summary>
+    /// Automatycznie przenosi kupiony produkt do spiżarni z wartościami domyślnymi.
+    /// Używa: spiżarnia, data zakupu = dzisiaj, ważność = +7 dni, kategoria z listy zakupów.
+    /// Zwraca utworzony Ingredient.
+    /// </summary>
+    public async Task<Ingredient> AutoMoveToPantryAsync(int shoppingItemId, CancellationToken cancellationToken = default)
+    {
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+
+        var item = await db.ShoppingListItems.FirstOrDefaultAsync(i => i.Id == shoppingItemId, cancellationToken)
+                   ?? throw new InvalidOperationException("Pozycja listy zakupów nie istnieje.");
+
+        var ingredient = new Ingredient
+        {
+            Name = item.Name.Trim(),
+            Quantity = item.Quantity,
+            Unit = item.Unit.Trim(),
+            Location = StorageLocation.Pantry,
+            BoughtDate = DateOnly.FromDateTime(DateTime.Today),
+            ExpirationDate = DateOnly.FromDateTime(DateTime.Today.AddDays(7)),
+            CategoryId = item.CategoryId,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        };
+
+        db.Ingredients.Add(ingredient);
+        db.ShoppingListItems.Remove(item);
+
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return ingredient;
+    }
+
     public async Task<Ingredient> MoveToPantryAsync(
         int shoppingItemId,
         StorageLocation location,
